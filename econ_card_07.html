@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>경제학의 이해 플래시카드</title>
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" rel="stylesheet">
+<style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    /* index.html의 플래시카드 색(#6f42c1)에 맞춘 보라 계열 */
+    body {
+        font-family: 'Pretendard', sans-serif;
+        background: linear-gradient(135deg, #7c3aed 0%, #4c1d95 100%);
+        background-attachment: fixed;
+        min-height: 100vh;
+        min-height: 100dvh;
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        -webkit-tap-highlight-color: transparent;
+    }
+    .container { width: 100%; max-width: 850px; margin: auto; flex: 1; display: flex; flex-direction: column; justify-content: center; }
+
+    .header { text-align: center; color: white; margin-bottom: 20px; }
+    .header h1 { font-size: 2rem; font-weight: 800; margin-bottom: 6px; }
+    .header .sub { font-size: 1.05rem; font-weight: 600; opacity: 0.92; margin-bottom: 10px; word-break: keep-all; }
+    .header .count { font-size: 1.1rem; font-weight: 700; }
+    .progress { max-width: 340px; height: 6px; margin: 12px auto 0; background: rgba(255,255,255,0.25); border-radius: 3px; overflow: hidden; }
+    #bar { height: 100%; width: 0; background: white; border-radius: 3px; transition: width 0.3s; }
+
+    /* 카드 */
+    .stage { perspective: 1400px; margin: 12px 0; }
+    .card {
+        position: relative;
+        width: 100%;
+        height: min(460px, 60vh);
+        height: min(460px, 60dvh);
+        min-height: 320px;
+        cursor: pointer;
+        transition: transform 0.6s;
+        transform-style: preserve-3d;
+        border-radius: 20px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+    }
+    .card.flipped { transform: rotateY(180deg); }
+    .card:focus-visible { outline: 3px solid #fde68a; outline-offset: 4px; }
+
+    .side {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        padding: 20px 26px 18px;
+        border-radius: 20px;
+        overflow-y: auto;
+        backface-visibility: hidden;
+        -webkit-backface-visibility: hidden;
+        word-break: keep-all;
+        white-space: pre-line;
+    }
+    .front { background: white; color: #1e293b; }
+    .back { background: #f5f3ff; color: #4c1d95; transform: rotateY(180deg); }
+
+    .meta { display: flex; align-items: center; justify-content: space-between; min-height: 28px; white-space: normal; }
+    .chip { display: inline-block; padding: 3px 12px; border-radius: 20px; font-size: 0.85rem; font-weight: 800; }
+    .chip-q { background: #f1f5f9; color: #475569; }
+    .chip-a { background: #ddd6fe; color: #4c1d95; }
+    .stars { font-size: 0.95rem; font-weight: 800; color: #5b21b6; background: #ede9fe; padding: 3px 10px; border-radius: 20px; display: none; }
+
+    /* 내용이 길어도 위쪽이 잘리지 않도록 margin:auto로 가운데 맞춤 */
+    .body { margin: auto; padding: 14px 0; text-align: center; font-size: 1.4rem; font-weight: 700; line-height: 1.55; }
+    .back .body { font-size: 1.55rem; font-weight: 800; }
+    .src { min-height: 1.2em; text-align: center; font-size: 0.85rem; color: #64748b; white-space: normal; }
+
+    .tip { text-align: center; color: rgba(255,255,255,0.85); font-size: 0.9rem; margin: 4px 0 14px; word-break: keep-all; }
+
+    .controls { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 12px; }
+    .btn { padding: 18px 10px; border: none; border-radius: 12px; background: white; color: #5b21b6; font-family: inherit; font-size: 1.05rem; font-weight: 800; cursor: pointer; transition: 0.2s; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+    .btn:hover { background: #f1f5f9; transform: translateY(-2px); }
+    .btn:focus-visible { outline: 3px solid #fde68a; outline-offset: 2px; }
+
+    /* 데이터 검사 결과 화면 */
+    .problem-card { display: none; background: white; border-radius: 15px; padding: 28px; border-left: 6px solid #dc3545; box-shadow: 0 10px 30px rgba(0,0,0,0.25); color: #1e293b; }
+    .problem-card h2 { margin: 0 0 8px; font-size: 1.3rem; }
+    .problem-card .summary { margin: 0 0 16px; color: #55657d; line-height: 1.6; word-break: keep-all; }
+    .problem-list { list-style: none; margin: 0 0 8px; padding: 0; }
+    .problem-list li { display: flex; gap: 10px; padding: 10px 0; border-top: 1px solid #e0e7f1; line-height: 1.5; word-break: keep-all; }
+    .problem-list .tag { flex: none; min-width: 3.2rem; font-weight: 800; color: #dc3545; }
+    .problem-card .tips { margin: 12px 0 0; padding: 14px; background: #f3f6fa; border-radius: 10px; font-size: 0.92rem; line-height: 1.6; color: #2f3640; word-break: keep-all; }
+    .problem-card .tips ul { margin: 6px 0 0; padding-left: 20px; }
+    #partial-btn { width: 100%; padding: 16px; margin-top: 16px; border: none; border-radius: 10px; background: #6f42c1; color: white; font-weight: bold; font-size: 1.05rem; cursor: pointer; font-family: inherit; }
+    #partial-btn:focus-visible { outline: 3px solid #1e293b; outline-offset: 2px; }
+
+    @media (max-width: 600px) {
+        body { padding: 14px; }
+        .header h1 { font-size: 1.6rem; }
+        .side { padding: 16px 18px 14px; }
+        .body { font-size: 1.2rem; }
+        .back .body { font-size: 1.3rem; }
+        .controls { grid-template-columns: 1fr 1fr; }
+        .controls .btn-list { grid-column: 1 / -1; }
+        .btn { padding: 16px 10px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .card, #bar, .btn { transition: none; }
+    }
+</style>
+</head>
+<body>
+<div class="container">
+    <div id="problem-screen" class="problem-card" role="alert">
+        <h2 id="problem-title"></h2>
+        <p id="problem-summary" class="summary"></p>
+        <ul id="problem-list" class="problem-list"></ul>
+        <div id="problem-tips" class="tips"></div>
+        <button id="partial-btn" type="button"></button>
+    </div>
+
+    <div id="card-screen">
+        <div class="header">
+            <h1 id="page-title">플래시카드</h1>
+            <p class="sub" id="page-sub"></p>
+            <p class="count"><span id="current">1</span> / <span id="total">0</span></p>
+            <div class="progress"><div id="bar"></div></div>
+        </div>
+
+        <div class="stage">
+            <div class="card" id="flashcard" role="button" tabindex="0" aria-label="카드 뒤집기">
+                <div class="side front">
+                    <div class="meta"><span class="chip chip-q">질문</span><span class="stars" id="stars"></span></div>
+                    <div class="body" id="question"></div>
+                    <div class="src" id="source"></div>
+                </div>
+                <div class="side back">
+                    <div class="meta"><span class="chip chip-a">정답</span></div>
+                    <div class="body" id="answer"></div>
+                    <div class="src"></div>
+                </div>
+            </div>
+        </div>
+
+        <p class="tip">카드를 누르면 정답이 보여요. 화살표 키나 좌우로 밀어서 넘길 수 있어요.</p>
+
+        <div class="controls">
+            <button class="btn" type="button" onclick="prevCard()">이전</button>
+            <button class="btn" type="button" onclick="nextCard()">다음</button>
+            <button class="btn btn-list" type="button" onclick="location.href='index.html'">목록으로 돌아가기</button>
+        </div>
+    </div>
+</div>
+
+<!-- ① 오류 수집용: 반드시 맨 위(②, ③보다 앞)에 두세요. 수정하지 마세요. -->
+<script>
+    window.__dataErrors = [];
+    window.addEventListener('error', function (e) {
+        window.__dataErrors.push({ msg: e.message, line: e.lineno });
+    });
+</script>
+
+<!-- ② 강의 설정: 새 강의를 만들 때 번호와 제목만 고치세요. -->
+<script>
+    const LECTURE = { no: 7, title: "완전경쟁시장과 독점시장" };
+</script>
+
+<!-- ③ 카드 데이터: 노트북LM이 만든 const cards = [...]; 를 통째로 덮어쓰세요.
+     아래 2장은 작동 확인용 예시입니다. 덮어쓸 때 이 예시도 같이 지우세요.
+     카드마다 q(질문)와 a(정답)가 모두 있어야 합니다. -->
+<script>
+    const cards = [
+        {"q": "★★★ 회계적 비용과 경제적 비용의 결정적 차이는 무엇인가? [교재 p.112, 워크북 p.82]",
+    "a": "회계적 비용은 명시적 비용만 포함하고, 경제적 비용은 명시적 비용에 암묵적 비용(기회비용, 정상이윤)까지 포함함"
+  },
+  {
+    "q": "★★★ 정상이윤(normal profit)의 경제학적 정의는 무엇인가? [교재 p.112, 워크북 p.82]",
+    "a": "기업가가 사업을 계속 유지하기 위해 필요한 최소한의 적정 보수로, 경제학에서는 생산비용(기회비용)의 일부로 다룸"
+  },
+  {
+    "q": "★★★ 총비용(TC)을 구성하는 두 가지 세부 비용 요소는? [교재 p.113, 워크북 p.82]",
+    "a": "생산량과 무관한 총고정비용(TFC) + 생산량에 따라 변하는 총가변비용(TVC)"
+  },
+  {
+    "q": "★★★ 한계비용(Marginal Cost, MC)의 정의 및 계산 수식은? [교재 p.114, 워크북 p.82]",
+    "a": "생산물 1단위를 추가로 더 생산할 때 발생하는 총비용의 증가분 (MC = ΔTC / ΔQ)"
+  },
+  {
+    "q": "★★★ 한계비용(MC)과 평균비용(AC)의 기하학적 관계는 어떠한가? [교재 p.115, 워크북 p.82]",
+    "a": "MC < AC이면 AC 하락, MC > AC이면 AC 상승하며, MC곡선은 AC곡선과 AVC곡선의 최저점을 아래에서 위로 통과함"
+  },
+  {
+    "q": "★★★ 완전경쟁시장에서 개별 기업의 가격 지위는 무엇인가? [교재 p.118, 워크북 p.83]",
+    "a": "시장 전체에서 형성된 균형가격을 그대로 받아들이는 가격수용자(price-taker)"
+  },
+  {
+    "q": "★★★ 완전경쟁기업이 직면하는 수요곡선의 모양과 수식 관계는? [교재 p.118, 워크북 p.83]",
+    "a": "시장가격 수준에서 완전히 수평인 직선 (P = AR = MR)"
+  },
+  {
+    "q": "★★★ 완전경쟁기업의 단기 이윤극대화 조건은 무엇인가? [교재 p.119, 워크북 p.83]",
+    "a": "가격(P) = 한계수입(MR) = 한계비용(MC)"
+  },
+  {
+    "q": "★★★ 완전경쟁기업의 손익분기점(break-even point)의 가격 조건은? [교재 p.120, 워크북 p.84]",
+    "a": "시장가격이 평균비용(AC)의 최저점과 일치하는 지점 (P = AC, 경제적 초과이윤 = 0)"
+  },
+  {
+    "q": "★★★ 완전경쟁기업의 생산중단점(shut-down point)의 가격 조건은? [교재 p.121, 워크북 p.84]",
+    "a": "시장가격이 평균가변비용(AVC)의 최저점과 일치하는 지점 (P = AVC)"
+  },
+  {
+    "q": "★★★ 완전경쟁기업의 단기공급곡선을 나타내는 구간은 어디인가? [교재 p.122, 워크북 p.83]",
+    "a": "평균가변비용(AVC) 최저점 이상에 위치한 한계비용(MC) 곡선 부분"
+  },
+  {
+    "q": "★★★ 완전경쟁시장의 장기균형 상태에서 달성되는 조건은? [교재 p.124, 워크북 p.84]",
+    "a": "자유로운 진입·퇴출로 초과이윤이 소멸하여 P = MC = AC 최저점이 달성되고 정상이윤만 도출됨"
+  },
+  {
+    "q": "★★★ 독점시장(monopoly)의 정의 및 독점기업의 가격 지위는? [교재 p.125, 워크북 p.85]",
+    "a": "단 하나의 기업이 시장 전체를 점유하며, 강력한 시장지배력을 가진 가격설정자(price-maker)"
+  },
+  {
+    "q": "★★★ 독점기업의 이윤극대화 생산량 및 독점가격 결정 원리는? [교재 p.129, 워크북 p.86]",
+    "a": "MR = MC 지점에서 이윤극대화 생산량(Q*)을 구하고, 수요곡선 높이에서 독점가격(P*)을 책정함 (P* > MC)"
+  },
+  {
+    "q": "★★★ 독점시장에서 사회적 사중손실(Deadweight Loss)이 발생하는 근본 원인은? [교재 p.131, 워크북 p.86]",
+    "a": "독점기업이 한계비용보다 높은 가격을 부르고 사회적 최적 수량보다 과소 생산하기 때문 (P* > MC, Q* < Q_comp)"
+  },
+  {
+    "q": "★★☆ 독점시장을 형성·유지시키는 핵심 원인인 진입장벽의 종류는? [교재 p.125-126]",
+    "a": "자연독점(규모의 경제), 법적 독점(특허·인허가), 필수 생산자원 독점, 네트워크 및 고착효과"
+  },
+  {
+    "q": "★★☆ 자연독점(natural monopoly)이 발생하는 근본 원인은? [교재 p.125, 워크북 p.85]",
+    "a": "초기 고정비용이 커서 생산량이 늘수록 평균비용이 감소하는 '규모의 경제'가 작동하기 때문"
+  },
+  {
+    "q": "★★☆ 특허권(patent)이 가져오는 경제적 상충관계(trade-off)는? [교재 p.126]",
+    "a": "신기술 개발·연구 유인을 제공하지만, 독점권을 부여하여 한시적인 사회적 비효율(사중손실)을 유발함"
+  },
+  {
+    "q": "★★☆ 네트워크 효과(network effect)와 고착효과(lock-in)의 의미는? [교재 p.126]",
+    "a": "사용자가 많을수록 재화 가치가 올라가고 전환비용이 커서 기존 선두 제품에 소비자가 갇히는 현상"
+  },
+  {
+    "q": "★★☆ 독점기업이 직면하는 수요곡선과 한계수입(MR)곡선의 위치 관계는? [교재 p.127-128]",
+    "a": "MR곡선은 우하향하는 수요곡선 아래에 위치하며 기울기가 2배 더 가파름 (MR < P)"
+  },
+  {
+    "q": "★★☆ 독점기업의 한계수입(MR)이 가격(P)보다 항상 작은 이유는? [교재 p.128]",
+    "a": "판매량을 1단위 늘리기 위해 가격을 인하할 때, 그 가격 인하가 기존 판매량 전체에 적용되기 때문"
+  },
+  {
+    "q": "★★☆ 완전가격차별(제1급 가격차별)의 결과와 자원배분 특성은? [교재 p.134, 워크북 p.86]",
+    "a": "생산량이 완전경쟁 수준이 되어 사중손실은 0이 되지만, 소비자 잉여가 모두 독점이윤으로 흡수됨"
+  },
+  {
+    "q": "★★☆ 제3급 가격차별(그룹별 가격차별)의 성립 전제 조건은? [교재 p.135]",
+    "a": "소비자 집단 간 수요의 가격탄력성이 다르고, 시장 간 재판매(전매)가 불가능해야 함"
+  },
+  {
+    "q": "★★☆ 일상에서 접할 수 있는 제3급 가격차별의 대표적 예시는? [교재 p.135]",
+    "a": "영화관 조조할인 및 학생 할인, 항공권 시간대별 차등 요금, 소프트웨어 학생용 할인"
+  },
+  {
+    "q": "★★☆ 독점 규제를 위한 공정거래법(반독점법)의 핵심 목적은? [교재 p.132]",
+    "a": "기업 간 담합 및 불공정 거래 행위를 제재하고 경쟁을 촉진하여 소비자를 보호함"
+  },
+  {
+    "q": "★★☆ 자연독점에 대한 한계비용 가격규제(P = MC)의 문제점은? [교재 p.132]",
+    "a": "규모의 경제가 작용하는 자연독점 기업은 P = MC 규제 하에서 지속적인 적자(손실)를 보게 됨"
+  },
+  {
+    "q": "★★☆ 자연독점에 대한 평균비용 가격규제(P = AC)의 특성은? [교재 p.133]",
+    "a": "기업의 정상이윤(경제적 이윤=0)을 보장해 주어 손실을 막지만, 최고 효율 수준보다는 과소 생산됨"
+  },
+  {
+    "q": "★★☆ 주요 기간산업 공영화(public ownership)의 경제적 타당성과 한계는? [교재 p.133]",
+    "a": "독점 폐해를 막고 공공성을 확보하나, 관료제 구조로 인해 X-비효율성(생산 비효율)이 발생할 수 있음"
+  },
+  {
+    "q": "★★☆ 평균고정비용(AFC) 곡선의 기하학적 형태와 특성은? [교재 p.114]",
+    "a": "고정된 TFC를 늘어나는 Q로 나누므로 생산량이 증가할수록 계속 하락하는 우하향 직각쌍곡선 형태"
+  },
+  {
+    "q": "★★☆ 평균비용(AC)곡선과 평균가변비용(AVC)곡선의 세로 격차가 뜻하는 바는? [교재 p.114]",
+    "a": "평균고정비용(AFC)을 나타내며, 생산량이 늘어날수록 두 곡선 사이의 수직 간격은 점차 줄어듦"
+  },
+  {
+    "q": "★★☆ 완전경쟁시장에서 시장 전체의 장기공급곡선의 모양은? [교재 p.124]",
+    "a": "모든 기업이 평균비용 최저점에서 정상이윤만 얻게 되어 평균비용 최저점 높이에서 수평인 직선"
+  },
+  {
+    "q": "★★☆ 매몰비용(sunk cost)으로 변한 고정비용이 단기 조업 결정에 주는 영향은? [교재 p.121]",
+    "a": "회수할 수 없는 비용이므로 단기 조업 중단 여부를 결정할 때 매몰비용은 완전히 무시해야 함"
+  },
+  {
+    "q": "★★☆ 완전경쟁시장이 자원배분의 파레토 최적(효율성)을 달성하는 이유는? [교재 p.124]",
+    "a": "가격이 한계비용과 일치하고(P = MC), 장기적으로 평균비용 최저점에서 최소 비용으로 생산되기 때문"
+  },
+  {
+    "q": "★★☆ 버논 스미스(Vernon Smith)의 실험경제학이 입증한 핵심 사실은? [교재 p.136]",
+    "a": "소수의 참여자와 완벽하지 않은 정보 하에서도 흥정과 교환을 통해 효율적인 경쟁 균형가격이 도출됨"
+  },
+  {
+    "q": "★★☆ 가격차별이 독점의 사중손실을 완화시켜 주는 경제학적 이유는? [교재 p.135]",
+    "a": "가격 하락 없이 추가 구매자에게 다가격 판매가 가능하여 시장 전체 생산량이 증가하기 때문"
+  },
+  {
+    "q": "★☆☆ 명시적 비용(explicit cost)의 정의와 예시는? [교재 p.112]",
+    "a": "상품 생산을 위해 실제로 현금이나 수표로 지출한 장부상 비용 (예: 임금, 원자재비, 임대료)"
+  },
+  {
+    "q": "★☆☆ 암묵적 비용(implicit cost)의 정의와 예시는? [교재 p.112]",
+    "a": "기업가가 소유한 자원을 자사 사업에 투입함으로써 포기한 수입 (예: 자영업자 본인 귀속임금, 자기자본 이자)"
+  },
+  {
+    "q": "★☆☆ 경제적 이윤(economic profit)의 계산 공식은? [교재 p.112]",
+    "a": "총수입 - 경제적 비용 (명시적 비용 + 암묵적 비용)"
+  },
+  {
+    "q": "★☆☆ 회계적 이윤(accounting profit)의 계산 공식은? [교재 p.112]",
+    "a": "총수입 - 회계적 비용(명시적 비용)"
+  },
+  {
+    "q": "★☆☆ 총고정비용(TFC)의 정의 및 특성은? [교재 p.113]",
+    "a": "생산량의 많고 적음과 상관없이 일정하게 지출되는 고정적 비용 (예: 공장 임대료, 설비 감가상각비)"
+  },
+  {
+    "q": "★☆☆ 총가변비용(TVC)의 정의 및 특성은? [교재 p.113]",
+    "a": "생산량 변화에 따라 함께 증감하는 비용으로 생산이 0일 때 0임 (예: 원자재비, 일용직 임금)"
+  },
+  {
+    "q": "★☆☆ 평균비용(AC / ATC)의 계산 공식은? [교재 p.114]",
+    "a": "총비용을 총생산량으로 나눈 값 (TC / Q) 또는 AFC + AVC"
+  },
+  {
+    "q": "★☆☆ 한계수입(Marginal Revenue, MR)의 정의는? [교재 p.118]",
+    "a": "생산물 1단위를 추가로 더 판매할 때 발생하는 총수입의 증가분 (ΔTR / ΔQ)"
+  },
+  {
+    "q": "★☆☆ 평균수입(Average Revenue, AR)의 정의 및 성질은? [교재 p.118]",
+    "a": "생산물 단위당 판매 수입(TR / Q)으로, 언제나 시장가격(P)과 완벽히 일치함"
+  },
+  {
+    "q": "★☆☆ 완전경쟁시장에서 P = AR = MR 이 동시에 성립하는 이유는? [교재 p.118]",
+    "a": "개별 기업이 가격수용자로서 추가 판매 시에도 기존 시장가격을 그대로 받기 때문"
+  },
+  {
+    "q": "★☆☆ 마크업(markup) 또는 독점도의 경제학적 정의는? [교재 p.130]",
+    "a": "독점기업이 한계비용(MC) 위에 가격(P)을 얼마나 높게 설정할 수 있는가를 나타내는 시장지배력 지표"
+  },
+  {
+    "q": "★☆☆ 제2급 가격차별(수량별 가격차별)의 정의 및 예시는? [교재 p.134]",
+    "a": "구매 수량이나 구간에 따라 단위당 가격을 다르게 매기는 방식 (예: 전기 요금 누진제, 단체 할인)"
+  },
+  {
+    "q": "★☆☆ 독점기업이 장기적으로도 경제적 초과이윤을 계속 유지할 수 있는 이유는? [교재 p.130]",
+    "a": "강력한 진입장벽이 존재하여 신규 경쟁 기업의 시장 진입이 사전에 차단되기 때문"
+  },
+  {
+    "q": "★☆☆ 개별 공급곡선으로부터 시장공급곡선을 도출하는 방법은? [교재 p.122]",
+    "a": "동일한 가격 수준에서 각 기업의 공급량을 수평 방향(가로)으로 합산함"
+  },
+  {
+    "q": "★☆☆ 시장가격이 손익분기점과 생산중단점 사이에 위치할 때 기업의 행동은? [교재 p.121]",
+    "a": "손실이 발생하지만 평균가변비용(AVC)은 회수하므로 단기적으로 생산을 계속 유지함"}
+    ];
+</script>
+
+<!-- ④ 프로그램 본체: 수정하지 마세요. -->
+<script>
+    var deck = [];
+    var cur = 0;
+    var swapTimer = null;
+
+    document.title = '제' + LECTURE.no + '강 - ' + LECTURE.title;
+    document.getElementById('page-title').textContent = '제' + LECTURE.no + '강 플래시카드';
+    document.getElementById('page-sub').textContent = LECTURE.title;
+
+    var cardEl = document.getElementById('flashcard');
+
+    function reduceMotion() {
+        return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    }
+
+    /* ---------- 데이터 검사 ---------- */
+    function validateCards(data) {
+        var errors = [];
+        var valid = [];
+
+        if (!Array.isArray(data) || data.length === 0) {
+            errors.push({ tag: '전체', text: 'cards가 비어 있거나 배열([ ])이 아닙니다.' });
+            return { errors: errors, valid: valid };
+        }
+
+        data.forEach(function (item, i) {
+            var tag = (i + 1) + '번 카드';
+            var problems = [];
+            if (!item || typeof item !== 'object') {
+                problems.push('카드가 { } 형식이 아닙니다.');
+            } else {
+                if (typeof item.q !== 'string' || !item.q.trim()) problems.push('q(질문)가 없거나 비어 있습니다.');
+                if (typeof item.a !== 'string' || !item.a.trim()) problems.push('a(정답)가 없거나 비어 있습니다.');
+            }
+            if (problems.length) {
+                problems.forEach(function (t) { errors.push({ tag: tag, text: t }); });
+            } else {
+                valid.push(item);
+            }
+        });
+
+        return { errors: errors, valid: valid };
+    }
+
+    function showProblemScreen(opts) {
+        document.getElementById('card-screen').style.display = 'none';
+        document.getElementById('problem-screen').style.display = 'block';
+        document.getElementById('problem-title').textContent = opts.title;
+        document.getElementById('problem-summary').textContent = opts.summary;
+
+        var list = document.getElementById('problem-list');
+        list.innerHTML = '';
+        opts.items.forEach(function (it) {
+            var li = document.createElement('li');
+            var tag = document.createElement('span');
+            tag.className = 'tag';
+            tag.textContent = it.tag;
+            var txt = document.createElement('span');
+            txt.textContent = it.text;
+            li.appendChild(tag);
+            li.appendChild(txt);
+            list.appendChild(li);
+        });
+
+        var tips = document.getElementById('problem-tips');
+        tips.innerHTML = '';
+        if (opts.tips && opts.tips.length) {
+            tips.appendChild(document.createTextNode('자주 생기는 원인'));
+            var ul = document.createElement('ul');
+            opts.tips.forEach(function (t) {
+                var li = document.createElement('li');
+                li.textContent = t;
+                ul.appendChild(li);
+            });
+            tips.appendChild(ul);
+            tips.style.display = 'block';
+        } else {
+            tips.style.display = 'none';
+        }
+
+        var btn = document.getElementById('partial-btn');
+        if (opts.buttonText) {
+            btn.textContent = opts.buttonText;
+            btn.style.display = 'block';
+            btn.onclick = opts.onButton;
+        } else {
+            btn.style.display = 'none';
+        }
+    }
+
+    function startDeck(list) {
+        deck = list;
+        cur = 0;
+        document.getElementById('problem-screen').style.display = 'none';
+        document.getElementById('card-screen').style.display = 'block';
+        render();
+    }
+
+    function init() {
+        // 데이터 문법 오류: ③ 블록이 아예 실행되지 못한 경우
+        if (typeof cards === 'undefined') {
+            var items = window.__dataErrors.map(function (er) {
+                return { tag: er.line ? ('약 ' + er.line + '줄') : '오류', text: er.msg };
+            });
+            if (!items.length) items.push({ tag: '오류', text: 'cards를 찾을 수 없습니다. const cards = [ ... ]; 형태가 맞는지 확인하세요.' });
+            showProblemScreen({
+                title: '⚠️ 카드 데이터를 읽지 못했어요',
+                summary: '데이터 부분에 문법 오류가 있어서 프로그램이 멈췄습니다. 아래 줄 근처를 확인하세요.',
+                items: items,
+                tips: [
+                    '문장 안에 큰따옴표(")가 들어 있음 → 작은따옴표(\')로 바꾸기',
+                    '카드와 카드 사이 쉼표(,) 빠짐, 또는 맨 끝의 ]; 가 지워짐',
+                    '문장 한가운데에서 줄이 바뀜 (한 문장은 한 줄로)',
+                    '붙여넣은 글에 // 가 포함되어 뒷부분이 주석 처리됨'
+                ]
+            });
+            return;
+        }
+
+        var result = validateCards(cards);
+
+        if (result.errors.length === 0) {
+            startDeck(result.valid);
+            return;
+        }
+
+        var total = Array.isArray(cards) ? cards.length : 0;
+        var badCount = total - result.valid.length;
+        showProblemScreen({
+            title: '⚠️ 고칠 곳이 ' + result.errors.length + '군데 있어요',
+            summary: badCount > 0
+                ? '전체 ' + total + '장 중 ' + badCount + '장에 문제가 있습니다. 데이터를 고치고 새로고침하세요.'
+                : '카드 데이터를 확인하고 새로고침하세요.',
+            items: result.errors,
+            tips: ['카드마다 q(질문)와 a(정답)가 모두 있어야 하고, 둘 다 글자(따옴표로 감싼 문장)여야 합니다'],
+            buttonText: result.valid.length > 0 ? '오류 없는 ' + result.valid.length + '장만 먼저 보기' : null,
+            onButton: function () { startDeck(result.valid); }
+        });
+    }
+
+    /* ---------- 카드 표시 ---------- */
+    // 질문 앞의 ★(중요도)와 끝의 [출처]를 따로 떼어 작은 표식으로 보여줍니다.
+    function parseQuestion(raw) {
+        var text = raw.trim();
+        var stars = '';
+        var src = '';
+        var m = text.match(/^([★☆]{1,5})\s*/);
+        if (m) { stars = m[1]; text = text.slice(m[0].length); }
+        var s = text.match(/\s*\[([^\]]{1,40})\]\s*$/);
+        if (s) { src = s[1]; text = text.slice(0, s.index); }
+        if (!text.trim()) { text = raw.trim(); stars = ''; src = ''; }
+        return { stars: stars, src: src, text: text };
+    }
+
+    function render() {
+        var c = deck[cur];
+        var p = parseQuestion(c.q);
+
+        document.getElementById('question').textContent = p.text;
+        document.getElementById('answer').textContent = c.a.trim();
+        document.getElementById('source').textContent = p.src ? '출처: ' + p.src : '';
+
+        var starsEl = document.getElementById('stars');
+        if (p.stars) {
+            var filled = (p.stars.match(/★/g) || []).length;
+            starsEl.textContent = p.stars;
+            starsEl.setAttribute('aria-label', '중요도 ' + p.stars.length + '개 중 ' + filled + '개');
+            starsEl.style.display = 'inline-block';
+        } else {
+            starsEl.style.display = 'none';
+        }
+
+        document.getElementById('current').textContent = cur + 1;
+        document.getElementById('total').textContent = deck.length;
+        document.getElementById('bar').style.width = ((cur + 1) / deck.length * 100) + '%';
+    }
+
+    function flip() { cardEl.classList.toggle('flipped'); }
+
+    function go(delta) {
+        cur = (cur + delta + deck.length) % deck.length;
+        clearTimeout(swapTimer);
+        if (cardEl.classList.contains('flipped') && !reduceMotion()) {
+            // 먼저 카드를 앞면으로 돌리고, 옆면이 되어 안 보일 때 내용을 바꿔서 다음 정답이 미리 비치지 않게 함
+            cardEl.classList.remove('flipped');
+            swapTimer = setTimeout(render, 300);
+        } else {
+            cardEl.classList.remove('flipped');
+            render();
+        }
+    }
+    function nextCard() { go(1); }
+    function prevCard() { go(-1); }
+
+    cardEl.addEventListener('click', flip);
+
+    document.addEventListener('keydown', function (e) {
+        if (document.getElementById('card-screen').style.display === 'none') return;
+        if (e.key === 'ArrowRight') { nextCard(); }
+        else if (e.key === 'ArrowLeft') { prevCard(); }
+        else if ((e.key === ' ' || e.key === 'Enter') && e.target.tagName !== 'BUTTON') { e.preventDefault(); flip(); }
+    });
+
+    // 스마트폰: 좌우로 밀어서 넘기기
+    var touchX = null, touchY = null;
+    cardEl.addEventListener('touchstart', function (e) {
+        touchX = e.touches[0].clientX;
+        touchY = e.touches[0].clientY;
+    }, { passive: true });
+    cardEl.addEventListener('touchend', function (e) {
+        if (touchX === null) return;
+        var dx = e.changedTouches[0].clientX - touchX;
+        var dy = e.changedTouches[0].clientY - touchY;
+        touchX = null;
+        if (Math.abs(dx) > 60 && Math.abs(dy) < 50) {
+            if (dx < 0) nextCard(); else prevCard();
+        }
+    }, { passive: true });
+
+    init();
+</script>
+</body>
+</html>

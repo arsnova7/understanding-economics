@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>경제학의 이해 플래시카드</title>
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" rel="stylesheet">
+<style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    /* index.html의 플래시카드 색(#6f42c1)에 맞춘 보라 계열 */
+    body {
+        font-family: 'Pretendard', sans-serif;
+        background: linear-gradient(135deg, #7c3aed 0%, #4c1d95 100%);
+        background-attachment: fixed;
+        min-height: 100vh;
+        min-height: 100dvh;
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        -webkit-tap-highlight-color: transparent;
+    }
+    .container { width: 100%; max-width: 850px; margin: auto; flex: 1; display: flex; flex-direction: column; justify-content: center; }
+
+    .header { text-align: center; color: white; margin-bottom: 20px; }
+    .header h1 { font-size: 2rem; font-weight: 800; margin-bottom: 6px; }
+    .header .sub { font-size: 1.05rem; font-weight: 600; opacity: 0.92; margin-bottom: 10px; word-break: keep-all; }
+    .header .count { font-size: 1.1rem; font-weight: 700; }
+    .progress { max-width: 340px; height: 6px; margin: 12px auto 0; background: rgba(255,255,255,0.25); border-radius: 3px; overflow: hidden; }
+    #bar { height: 100%; width: 0; background: white; border-radius: 3px; transition: width 0.3s; }
+
+    /* 카드 */
+    .stage { perspective: 1400px; margin: 12px 0; }
+    .card {
+        position: relative;
+        width: 100%;
+        height: min(460px, 60vh);
+        height: min(460px, 60dvh);
+        min-height: 320px;
+        cursor: pointer;
+        transition: transform 0.6s;
+        transform-style: preserve-3d;
+        border-radius: 20px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+    }
+    .card.flipped { transform: rotateY(180deg); }
+    .card:focus-visible { outline: 3px solid #fde68a; outline-offset: 4px; }
+
+    .side {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        padding: 20px 26px 18px;
+        border-radius: 20px;
+        overflow-y: auto;
+        backface-visibility: hidden;
+        -webkit-backface-visibility: hidden;
+        word-break: keep-all;
+        white-space: pre-line;
+    }
+    .front { background: white; color: #1e293b; }
+    .back { background: #f5f3ff; color: #4c1d95; transform: rotateY(180deg); }
+
+    .meta { display: flex; align-items: center; justify-content: space-between; min-height: 28px; white-space: normal; }
+    .chip { display: inline-block; padding: 3px 12px; border-radius: 20px; font-size: 0.85rem; font-weight: 800; }
+    .chip-q { background: #f1f5f9; color: #475569; }
+    .chip-a { background: #ddd6fe; color: #4c1d95; }
+    .stars { font-size: 0.95rem; font-weight: 800; color: #5b21b6; background: #ede9fe; padding: 3px 10px; border-radius: 20px; display: none; }
+
+    /* 내용이 길어도 위쪽이 잘리지 않도록 margin:auto로 가운데 맞춤 */
+    .body { margin: auto; padding: 14px 0; text-align: center; font-size: 1.4rem; font-weight: 700; line-height: 1.55; }
+    .back .body { font-size: 1.55rem; font-weight: 800; }
+    .src { min-height: 1.2em; text-align: center; font-size: 0.85rem; color: #64748b; white-space: normal; }
+
+    .tip { text-align: center; color: rgba(255,255,255,0.85); font-size: 0.9rem; margin: 4px 0 14px; word-break: keep-all; }
+
+    .controls { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 12px; }
+    .btn { padding: 18px 10px; border: none; border-radius: 12px; background: white; color: #5b21b6; font-family: inherit; font-size: 1.05rem; font-weight: 800; cursor: pointer; transition: 0.2s; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+    .btn:hover { background: #f1f5f9; transform: translateY(-2px); }
+    .btn:focus-visible { outline: 3px solid #fde68a; outline-offset: 2px; }
+
+    /* 데이터 검사 결과 화면 */
+    .problem-card { display: none; background: white; border-radius: 15px; padding: 28px; border-left: 6px solid #dc3545; box-shadow: 0 10px 30px rgba(0,0,0,0.25); color: #1e293b; }
+    .problem-card h2 { margin: 0 0 8px; font-size: 1.3rem; }
+    .problem-card .summary { margin: 0 0 16px; color: #55657d; line-height: 1.6; word-break: keep-all; }
+    .problem-list { list-style: none; margin: 0 0 8px; padding: 0; }
+    .problem-list li { display: flex; gap: 10px; padding: 10px 0; border-top: 1px solid #e0e7f1; line-height: 1.5; word-break: keep-all; }
+    .problem-list .tag { flex: none; min-width: 3.2rem; font-weight: 800; color: #dc3545; }
+    .problem-card .tips { margin: 12px 0 0; padding: 14px; background: #f3f6fa; border-radius: 10px; font-size: 0.92rem; line-height: 1.6; color: #2f3640; word-break: keep-all; }
+    .problem-card .tips ul { margin: 6px 0 0; padding-left: 20px; }
+    #partial-btn { width: 100%; padding: 16px; margin-top: 16px; border: none; border-radius: 10px; background: #6f42c1; color: white; font-weight: bold; font-size: 1.05rem; cursor: pointer; font-family: inherit; }
+    #partial-btn:focus-visible { outline: 3px solid #1e293b; outline-offset: 2px; }
+
+    @media (max-width: 600px) {
+        body { padding: 14px; }
+        .header h1 { font-size: 1.6rem; }
+        .side { padding: 16px 18px 14px; }
+        .body { font-size: 1.2rem; }
+        .back .body { font-size: 1.3rem; }
+        .controls { grid-template-columns: 1fr 1fr; }
+        .controls .btn-list { grid-column: 1 / -1; }
+        .btn { padding: 16px 10px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .card, #bar, .btn { transition: none; }
+    }
+</style>
+</head>
+<body>
+<div class="container">
+    <div id="problem-screen" class="problem-card" role="alert">
+        <h2 id="problem-title"></h2>
+        <p id="problem-summary" class="summary"></p>
+        <ul id="problem-list" class="problem-list"></ul>
+        <div id="problem-tips" class="tips"></div>
+        <button id="partial-btn" type="button"></button>
+    </div>
+
+    <div id="card-screen">
+        <div class="header">
+            <h1 id="page-title">플래시카드</h1>
+            <p class="sub" id="page-sub"></p>
+            <p class="count"><span id="current">1</span> / <span id="total">0</span></p>
+            <div class="progress"><div id="bar"></div></div>
+        </div>
+
+        <div class="stage">
+            <div class="card" id="flashcard" role="button" tabindex="0" aria-label="카드 뒤집기">
+                <div class="side front">
+                    <div class="meta"><span class="chip chip-q">질문</span><span class="stars" id="stars"></span></div>
+                    <div class="body" id="question"></div>
+                    <div class="src" id="source"></div>
+                </div>
+                <div class="side back">
+                    <div class="meta"><span class="chip chip-a">정답</span></div>
+                    <div class="body" id="answer"></div>
+                    <div class="src"></div>
+                </div>
+            </div>
+        </div>
+
+        <p class="tip">카드를 누르면 정답이 보여요. 화살표 키나 좌우로 밀어서 넘길 수 있어요.</p>
+
+        <div class="controls">
+            <button class="btn" type="button" onclick="prevCard()">이전</button>
+            <button class="btn" type="button" onclick="nextCard()">다음</button>
+            <button class="btn btn-list" type="button" onclick="location.href='index.html'">목록으로 돌아가기</button>
+        </div>
+    </div>
+</div>
+
+<!-- ① 오류 수집용: 반드시 맨 위(②, ③보다 앞)에 두세요. 수정하지 마세요. -->
+<script>
+    window.__dataErrors = [];
+    window.addEventListener('error', function (e) {
+        window.__dataErrors.push({ msg: e.message, line: e.lineno });
+    });
+</script>
+
+<!-- ② 강의 설정: 새 강의를 만들 때 번호와 제목만 고치세요. -->
+<script>
+    const LECTURE = { no: 15, title: "환율과 거시경제정책" };
+</script>
+
+<!-- ③ 카드 데이터: 노트북LM이 만든 const cards = [...]; 를 통째로 덮어쓰세요.
+     아래 2장은 작동 확인용 예시입니다. 덮어쓸 때 이 예시도 같이 지우세요.
+     카드마다 q(질문)와 a(정답)가 모두 있어야 합니다. -->
+<script>
+    const cards = [
+        {"q": "★★★ 우리나라에서 채택하고 있는 자국통화표시법의 정의와 환율 상승의 의미는? [교재 p.296, 워크북 p.174]",
+    "a": "외국 통화 1단위(1달러)당 자국 통화(원화) 수량으로 표기하는 방식으로, 환율 상승은 원화가치 하락(원화 절하)을 의미함"
+  },
+  {
+    "q": "★★★ 환율 상승(원화 절하)이 국내외 상품 상대가격 및 국내 자산 가치에 미치는 영향은? [교재 p.297, 워크북 p.174]",
+    "a": "외국 상품의 원화 표시 가격이 올라 국내 상품의 상대가격이 하락(수출경쟁력 강화)하고, 해외 자산 대비 국내 자산의 가치는 감소함"
+  },
+  {
+    "q": "★★★ 경상수지를 구성하는 4가지 세부 수지 항목은? [교재 p.298, 워크북 p.175]",
+    "a": "상품수지, 서비스수지, 본원소득수지, 이전소득수지"
+  },
+  {
+    "q": "★★★ 마셜-러너 조건(Marshall-Lerner condition)의 정의와 수식은? [교재 p.300, 워크북 p.175]",
+    "a": "환율 상승 시 순수출이 증가하여 경상수지가 개선되기 위한 조건으로, '수출품 수요 가격탄력성(Ex) + 수입품 수요 가격탄력성(Em) > 1'임"
+  },
+  {
+    "q": "★★★ J-곡선 효과(J-curve effect)의 정의와 발생 원인은? [교재 p.300, 워크북 p.175]",
+    "a": "환율 상승 초기에는 기존 계약 물량이 고정되어 경상수지가 악화되다가, 시차를 두고 물량이 조정되면서 점차 개선되는 현상"
+  },
+  {
+    "q": "★★★ 구매력 평가설(PPP)의 이론적 기초와 핵심 개념은? [교재 p.304, 워크북 p.176]",
+    "a": "일물일가의 법칙에 기초하여 양국 통화의 구매력이 같아지도록 환율이 결정된다고 보는 이론으로, 장기 환율 추세를 설명함"
+  },
+  {
+    "q": "★★★ 이자율 평가설(IRP)의 핵심 개념과 적용 영역은? [교재 p.306, 워크북 p.176]",
+    "a": "국가 간 자본 이동과 금융자산의 기대수익률이 같아지도록 환율이 결정된다고 보는 이론으로, 단기 환율 변동을 잘 설명함"
+  },
+  {
+    "q": "★★★ 고정환율제도(fixed exchange rate system)의 대표적 장점과 단점은? [교재 p.308, 워크북 p.176]",
+    "a": "장점: 환율 변동 위험 제거로 무역·투자 예측 가능성 증대 / 단점: 외환보유고 부담 및 통화정책 자율성 상실"
+  },
+  {
+    "q": "★★★ 변동환율제도(floating exchange rate system)의 대표적 장점과 단점은? [교재 p.309, 워크북 p.176]",
+    "a": "장점: 외환보유고 부담이 적고 독자적 통화정책 시행 가능 / 단점: 환율 변동성 증대로 무역 및 투자 불확실성 증가"
+  },
+  {
+    "q": "★★★ 관리변동환율제도(managed floating exchange rate system)의 개념은? [교재 p.309, 워크북 p.176]",
+    "a": "시장 수급에 의해 환율이 결정되도록 하되, 환율의 급등락이나 혼란 방지를 위해 중앙은행이 외환시장에 개입하는 제도"
+  },
+  {
+    "q": "★★★ 고정환율제하에서 확장적 통화정책이 무력화되는 자동 조정 과정은? [교재 p.309, 워크북 p.176]",
+    "a": "통화량 증가 → 이자율 하락 → 자본 유출 → 환율 상승 압력 → 중앙은행의 환율방어(외화 매도·원화 회수) → 통화량 원복"
+  },
+  {
+    "q": "★★★ 고정환율제하에서 확장적 재정정책의 효과가 증폭되는 파급 경로는? [교재 p.310, 워크북 p.176]",
+    "a": "정부지출 증가 → 이자율 상승 → 자본 유입 → 환율 하락 압력 → 중앙은행의 환율방어(외화 매입·원화 방출) → 이자율 하락으로 구축효과 상쇄"
+  },
+  {
+    "q": "★★★ 변동환율제하에서 확장적 통화정책의 효과가 증폭되는 파급 경로는? [교재 p.311, 워크북 p.177]",
+    "a": "통화량 증가 → 이자율 하락 → 자본 유출 → 환율 상승(원화 절하) → 순수출 증가 → 총수요 및 총생산 추가 증가"
+  },
+  {
+    "q": "★★★ 변동환율제하에서 확장적 재정정책의 효과가 크게 상쇄되는 원인은? [교재 p.311, 워크북 p.177]",
+    "a": "정부지출 증가 → 이자율 상승 → 자본 유입 → 환율 하락(원화 절상) → 가격경쟁력 약화로 순수출 감소 → 재정확장 효과 상쇄"
+  },
+  {
+    "q": "★★★ 삼각의 딜레마(Impossible Trinity / 불가능한 삼위일체)의 3가지 목표는? [교재 p.309, 15강]",
+    "a": "① 자유로운 국가 간 자본 이동, ② 고정환율제도 유효성, ③ 독자적 통화정책 수행 (이 중 최대 2가지만 동시에 선택 가능)"
+  },
+  {
+    "q": "★★☆ 외환시장에서 세로축을 원화가치(1/환율)로 놓을 때 원화수요와 공급곡선의 모양은? [교재 p.302, 워크북 p.175]",
+    "a": "원화수요곡선은 우하향하고, 원화공급곡선은 우상향함"
+  },
+  {
+    "q": "★★☆ 이자율 평가설에서 해외투자 기대수익률을 구하는 공식은? [교재 p.307, 워크북 p.180]",
+    "a": "해외투자 기대수익률 = 해외 이자율(r*) + 환율의 기대변화율(ΔE^e / E)"
+  },
+  {
+    "q": "★★☆ 국내 이자율이 상승하거나 해외 이자율이 하락할 때 외환시장과 환율의 변화는? [교재 p.308, 워크북 p.176]",
+    "a": "국내 자산 기대수익률 상승 → 외국인 국내투자 증가(원화수요 증가) 및 국내 해외투자 감소(원화공급 감소) → 원화가치 상승 → 환율 하락"
+  },
+  {
+    "q": "★★☆ 해외 이자율이 상승하거나 미래 예상환율이 상승(원화 절하 예상)할 때 환율 변화는? [교재 p.307, 워크북 p.188]",
+    "a": "해외 자산 기대수익률 상승 → 해외 투자 증가로 원화공급 증가 및 원화수요 감소 → 원화가치 하락 → 환율 상승"
+  },
+  {
+    "q": "★★☆ 환율 상승(원화 절하)이 총생산에 미치는 공급 측면의 부정적 영향은? [교재 p.301, 15강]",
+    "a": "수입 원자재 및 부품의 원화 표시 가격 상승으로 국내 기업의 생산비용이 증가하여 총생산을 축소시킬 수 있음"
+  },
+  {
+    "q": "★★☆ 마셜-러너 조건 만족 시 환율 하락(원화 절상)이 경상수지에 미치는 영향은? [교재 p.300, 워크북 p.177]",
+    "a": "국내 상품 상대가격 상승으로 수출 감소 및 수입 증가가 나타나 순수출이 감소하고 경상수지가 악화됨"
+  },
+  {
+    "q": "★★☆ 구매력 평가설(PPP)이 장기 환율 결정 설명에 적합한 반면 가진 2가지 한계점은? [교재 p.305, 워크북 p.176]",
+    "a": "① 주택, 서비스 등 비교역재 가격을 물가지수에 포함하는 한계, ② 단기 금융 자본 이동 및 투기 거래 미반영"
+  },
+  {
+    "q": "★★☆ 고정환율제하에서 재정 확장이 자본 유입 및 통화 확대를 불러 이자율을 낮추는 메커니즘은? [교재 p.310, 워크북 p.176]",
+    "a": "정부지출 증가로 오른 금리가 해외 자본을 끌어들여 환율 하락 압력을 가하면, 중앙은행이 달러를 사고 원화를 풀어 금리를 다시 낮춤"
+  },
+  {
+    "q": "★★☆ 변동환율제하에서 개방도가 높은(순수출 비중이 큰) 국가일수록 재정정책 효과가 약한 이유는? [교재 p.311, 워크북 p.183]",
+    "a": "재정 확장 시 금리 상승에 따른 자본 유입으로 환율이 하락(원화 절상)하여, 순수출 감소 상쇄 효과가 훨씬 크게 작용하기 때문"
+  },
+  {
+    "q": "★★☆ 변동환율제하에서 통화 확장 시 추가적인 총수요 부양 경로가 발생하는 원리는? [교재 p.311, 워크북 p.177]",
+    "a": "금리 하락으로 해외 자본이 빠져나가 환율이 상승(원화 절하)하면서 가격경쟁력이 강화되어 순수출이 크게 증가함"
+  },
+  {
+    "q": "★★☆ 특별인출권(SDR)의 정의 및 현재 통화 바스켓에 포함된 5대 주요 통화는? [교재 p.313, 15강]",
+    "a": "IMF 회원국이 외화 부족 시 출자금 한도 내에서 외화를 인출할 수 있는 권리로, 미국 달러, 유로, 중국 위안, 일본 엔, 영국 파운드로 구성됨"
+  },
+  {
+    "q": "★★☆ 상품수지와 무역수지의 집계 기준 차이는? [교재 p.298, 워크북 p.175]",
+    "a": "상품수지는 상품의 소유권 이전 시점을 기준으로 집계하고, 무역수지는 국경 통관 시점을 기준으로 집계함"
+  },
+  {
+    "q": "★★☆ 금융계정(financial account)을 구성하는 주요 세부 거래 항목 4가지는? [교재 p.299, 워크북 p.175]",
+    "a": "직접투자, 증권투자, 파생금융상품, 준비자산"
+  },
+  {
+    "q": "★★☆ 한국 상품에 대한 해외 수요가 급증하거나 한국 물가상승률이 타국보다 낮을 때 환율 변화는? [교재 p.305, 워크북 p.180]",
+    "a": "외환시장에서 원화수요곡선이 우측 이동하여 원화가치가 상승하고 환율이 하락(원화 절상)함"
+  },
+  {
+    "q": "★★☆ 변동환율제하에서 환율 하락(원화 절상)에 임금 하방경직성이 결합할 때 노동시장에 생기는 폐해는? [교재 p.312, 15강]",
+    "a": "수출 감소로 노동수요가 줄어들 때 임금이 내려가지 않아 고용 축소(실업) 폭이 더욱 커짐"
+  },
+  {
+    "q": "★★☆ 일물일가의 법칙(law of one price)의 정의와 환율과의 관계는? [교재 p.304, 워크북 p.176]",
+    "a": "수송비와 무역장벽이 없다면 동일한 상품의 가격은 전 세계 어디서나 하나의 가격으로 같아져야 한다는 원리로, 구매력평가설의 기초가 됨"
+  },
+  {
+    "q": "★★☆ 고정환율제 유지를 위해 중앙은행이 수시로 외환시장에 개입할 때 발생하는 비용 및 리스크는? [교재 p.308, 워크북 p.176]",
+    "a": "외화 매도를 위한 막대한 외환보유고 소진 위험 및 자국통화 공급에 따른 시중 인플레이션 조절의 제약"
+  },
+  {
+    "q": "★★☆ 개방경제하 거시경제정책의 유효성이 환율제도에 따라 결정되는 근본 원인은? [교재 p.312, 워크북 p.178]",
+    "a": "환율 변동이 이자율 및 순수출에 미치는 영향과 고정환율 사수를 위한 중앙은행의 외환시장 개입(통화량 변화) 때문임"
+  },
+  {
+    "q": "★★☆ 외국인 주식 및 채권 투자 자금이 대규모로 한국에서 유출될 때 외환시장 및 환율 변화는? [교재 p.308, 워크북 p.188]",
+    "a": "원화 매도 및 달러 환전으로 원화공급곡선 우측 이동 → 원화가치 하락 및 환율 상승(원화 절하)"
+  },
+  {
+    "q": "★★☆ 실질환율(real exchange rate)의 정의 및 계산 수식은? [교재 p.297, 15강]",
+    "a": "양국 상품의 실질적 교환비율로, '명목환율(E) × 외국물가(P*) ÷ 국내물가(P)'로 산출함"
+  },
+  {
+    "q": "★☆☆ 환율의 기본 정의는 무엇인가? [교재 p.296]",
+    "a": "서로 다른 국가 통화 간의 교환 비율 (외국 통화 1단위의 자국 통화 표시 가격)"
+  },
+  {
+    "q": "★☆☆ 환율 하락(1,200원 → 1,000원)이 의미하는 자국 통화 가치의 변화는? [교재 p.296]",
+    "a": "원화가치 상승 (원화 절상)"
+  },
+  {
+    "q": "★☆☆ 환율 상승 시 한국을 방문하는 외국인 관광객의 여행비용 부담 변화는? [교재 p.297]",
+    "a": "동일한 달러로 더 많은 원화를 얻게 되므로 한국 여행 및 체류 비용 부담이 감소함"
+  },
+  {
+    "q": "★☆☆ 환율 하락 시 해외 유학생이나 해외 여행객의 비용 부담 변화는? [교재 p.297]",
+    "a": "원화 가치가 상승하여 달러 환전 부담이 줄어들므로 유학 및 여행 비용 부담이 감소함"
+  },
+  {
+    "q": "★☆☆ 한 국가의 외화 수입과 외화 지출의 차이를 집계한 종합 종합 통계표의 명칭은? [교재 p.298]",
+    "a": "국제수지표 (Balance of Payments)"
+  },
+  {
+    "q": "★☆☆ 경상수지 흑자가 의미하는 경제적 상태는? [교재 p.298]",
+    "a": "외화 수입이 외화 지출보다 많아 국외에 대한 순자산이 증가함을 의미함"
+  },
+  {
+    "q": "★☆☆ 순수출(Net Exports)의 계산 수식은? [교재 p.298]",
+    "a": "순수출 = 총수출(EX) - 총수입(IM)"
+  },
+  {
+    "q": "★☆☆ 1달러의 가치가 1,000원에서 1,200원으로 오르면 달러 가치의 변화는? [교재 p.296]",
+    "a": "달러 가치 상승 (달러 절상)"
+  },
+  {
+    "q": "★☆☆ 빅맥 지수(Big Mac Index)가 환율 측정에 활용하는 경제학적 이론은? [교재 p.304]",
+    "a": "구매력 평가설 (Purchasing Power Parity)"
+  },
+  {
+    "q": "★☆☆ 단기 외환시장에서 자본의 이동과 기대수익률 차이를 통해 환율을 설명하는 대표적 이론은? [교재 p.306]",
+    "a": "이자율 평가설 (Interest Rate Parity)"
+  },
+  {
+    "q": "★☆☆ 환율 변동으로 인한 위험을 피하기 위해 금융시장에서 사용하는 거래 수단은? [교재 p.308]",
+    "a": "선물환 거래 (forward exchange transaction) 및 환헤지 기법"
+  },
+  {
+    "q": "★☆☆ 중앙은행이 환율 변동 폭을 미세 조정하기 위해 외환시장에 개입하는 행위를 부르는 용어는? [교재 p.309]",
+    "a": "미세조정 (Smoothing Operation)"
+  },
+  {
+    "q": "★☆☆ 고정환율제하에서 국가가 보유해야 하는 외화 자금의 명칭은? [교재 p.308]",
+    "a": "외환보유고 (Foreign Exchange Reserves)"
+  },
+  {
+    "q": "★☆☆ 삼각의 딜레마 중 한국과 같은 소규모 개방경제가 주로 채택하는 2가지 조합은? [교재 p.312]",
+    "a": "자유로운 자본 이동 + 변동환율제도 (독자적 통화정책 확보)"
+  },
+  {
+    "q": "★☆☆ 개방경제하에서 최적의 환율제도와 거시경제정책을 결정할 때 고려해야 할 요소는? [교재 p.313]",
+    "a": "자국의 경제 규모, 개방도, 금융시장 발달 수준 및 대외 여건"}
+    ];
+</script>
+
+<!-- ④ 프로그램 본체: 수정하지 마세요. -->
+<script>
+    var deck = [];
+    var cur = 0;
+    var swapTimer = null;
+
+    document.title = '제' + LECTURE.no + '강 - ' + LECTURE.title;
+    document.getElementById('page-title').textContent = '제' + LECTURE.no + '강 플래시카드';
+    document.getElementById('page-sub').textContent = LECTURE.title;
+
+    var cardEl = document.getElementById('flashcard');
+
+    function reduceMotion() {
+        return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    }
+
+    /* ---------- 데이터 검사 ---------- */
+    function validateCards(data) {
+        var errors = [];
+        var valid = [];
+
+        if (!Array.isArray(data) || data.length === 0) {
+            errors.push({ tag: '전체', text: 'cards가 비어 있거나 배열([ ])이 아닙니다.' });
+            return { errors: errors, valid: valid };
+        }
+
+        data.forEach(function (item, i) {
+            var tag = (i + 1) + '번 카드';
+            var problems = [];
+            if (!item || typeof item !== 'object') {
+                problems.push('카드가 { } 형식이 아닙니다.');
+            } else {
+                if (typeof item.q !== 'string' || !item.q.trim()) problems.push('q(질문)가 없거나 비어 있습니다.');
+                if (typeof item.a !== 'string' || !item.a.trim()) problems.push('a(정답)가 없거나 비어 있습니다.');
+            }
+            if (problems.length) {
+                problems.forEach(function (t) { errors.push({ tag: tag, text: t }); });
+            } else {
+                valid.push(item);
+            }
+        });
+
+        return { errors: errors, valid: valid };
+    }
+
+    function showProblemScreen(opts) {
+        document.getElementById('card-screen').style.display = 'none';
+        document.getElementById('problem-screen').style.display = 'block';
+        document.getElementById('problem-title').textContent = opts.title;
+        document.getElementById('problem-summary').textContent = opts.summary;
+
+        var list = document.getElementById('problem-list');
+        list.innerHTML = '';
+        opts.items.forEach(function (it) {
+            var li = document.createElement('li');
+            var tag = document.createElement('span');
+            tag.className = 'tag';
+            tag.textContent = it.tag;
+            var txt = document.createElement('span');
+            txt.textContent = it.text;
+            li.appendChild(tag);
+            li.appendChild(txt);
+            list.appendChild(li);
+        });
+
+        var tips = document.getElementById('problem-tips');
+        tips.innerHTML = '';
+        if (opts.tips && opts.tips.length) {
+            tips.appendChild(document.createTextNode('자주 생기는 원인'));
+            var ul = document.createElement('ul');
+            opts.tips.forEach(function (t) {
+                var li = document.createElement('li');
+                li.textContent = t;
+                ul.appendChild(li);
+            });
+            tips.appendChild(ul);
+            tips.style.display = 'block';
+        } else {
+            tips.style.display = 'none';
+        }
+
+        var btn = document.getElementById('partial-btn');
+        if (opts.buttonText) {
+            btn.textContent = opts.buttonText;
+            btn.style.display = 'block';
+            btn.onclick = opts.onButton;
+        } else {
+            btn.style.display = 'none';
+        }
+    }
+
+    function startDeck(list) {
+        deck = list;
+        cur = 0;
+        document.getElementById('problem-screen').style.display = 'none';
+        document.getElementById('card-screen').style.display = 'block';
+        render();
+    }
+
+    function init() {
+        // 데이터 문법 오류: ③ 블록이 아예 실행되지 못한 경우
+        if (typeof cards === 'undefined') {
+            var items = window.__dataErrors.map(function (er) {
+                return { tag: er.line ? ('약 ' + er.line + '줄') : '오류', text: er.msg };
+            });
+            if (!items.length) items.push({ tag: '오류', text: 'cards를 찾을 수 없습니다. const cards = [ ... ]; 형태가 맞는지 확인하세요.' });
+            showProblemScreen({
+                title: '⚠️ 카드 데이터를 읽지 못했어요',
+                summary: '데이터 부분에 문법 오류가 있어서 프로그램이 멈췄습니다. 아래 줄 근처를 확인하세요.',
+                items: items,
+                tips: [
+                    '문장 안에 큰따옴표(")가 들어 있음 → 작은따옴표(\')로 바꾸기',
+                    '카드와 카드 사이 쉼표(,) 빠짐, 또는 맨 끝의 ]; 가 지워짐',
+                    '문장 한가운데에서 줄이 바뀜 (한 문장은 한 줄로)',
+                    '붙여넣은 글에 // 가 포함되어 뒷부분이 주석 처리됨'
+                ]
+            });
+            return;
+        }
+
+        var result = validateCards(cards);
+
+        if (result.errors.length === 0) {
+            startDeck(result.valid);
+            return;
+        }
+
+        var total = Array.isArray(cards) ? cards.length : 0;
+        var badCount = total - result.valid.length;
+        showProblemScreen({
+            title: '⚠️ 고칠 곳이 ' + result.errors.length + '군데 있어요',
+            summary: badCount > 0
+                ? '전체 ' + total + '장 중 ' + badCount + '장에 문제가 있습니다. 데이터를 고치고 새로고침하세요.'
+                : '카드 데이터를 확인하고 새로고침하세요.',
+            items: result.errors,
+            tips: ['카드마다 q(질문)와 a(정답)가 모두 있어야 하고, 둘 다 글자(따옴표로 감싼 문장)여야 합니다'],
+            buttonText: result.valid.length > 0 ? '오류 없는 ' + result.valid.length + '장만 먼저 보기' : null,
+            onButton: function () { startDeck(result.valid); }
+        });
+    }
+
+    /* ---------- 카드 표시 ---------- */
+    // 질문 앞의 ★(중요도)와 끝의 [출처]를 따로 떼어 작은 표식으로 보여줍니다.
+    function parseQuestion(raw) {
+        var text = raw.trim();
+        var stars = '';
+        var src = '';
+        var m = text.match(/^([★☆]{1,5})\s*/);
+        if (m) { stars = m[1]; text = text.slice(m[0].length); }
+        var s = text.match(/\s*\[([^\]]{1,40})\]\s*$/);
+        if (s) { src = s[1]; text = text.slice(0, s.index); }
+        if (!text.trim()) { text = raw.trim(); stars = ''; src = ''; }
+        return { stars: stars, src: src, text: text };
+    }
+
+    function render() {
+        var c = deck[cur];
+        var p = parseQuestion(c.q);
+
+        document.getElementById('question').textContent = p.text;
+        document.getElementById('answer').textContent = c.a.trim();
+        document.getElementById('source').textContent = p.src ? '출처: ' + p.src : '';
+
+        var starsEl = document.getElementById('stars');
+        if (p.stars) {
+            var filled = (p.stars.match(/★/g) || []).length;
+            starsEl.textContent = p.stars;
+            starsEl.setAttribute('aria-label', '중요도 ' + p.stars.length + '개 중 ' + filled + '개');
+            starsEl.style.display = 'inline-block';
+        } else {
+            starsEl.style.display = 'none';
+        }
+
+        document.getElementById('current').textContent = cur + 1;
+        document.getElementById('total').textContent = deck.length;
+        document.getElementById('bar').style.width = ((cur + 1) / deck.length * 100) + '%';
+    }
+
+    function flip() { cardEl.classList.toggle('flipped'); }
+
+    function go(delta) {
+        cur = (cur + delta + deck.length) % deck.length;
+        clearTimeout(swapTimer);
+        if (cardEl.classList.contains('flipped') && !reduceMotion()) {
+            // 먼저 카드를 앞면으로 돌리고, 옆면이 되어 안 보일 때 내용을 바꿔서 다음 정답이 미리 비치지 않게 함
+            cardEl.classList.remove('flipped');
+            swapTimer = setTimeout(render, 300);
+        } else {
+            cardEl.classList.remove('flipped');
+            render();
+        }
+    }
+    function nextCard() { go(1); }
+    function prevCard() { go(-1); }
+
+    cardEl.addEventListener('click', flip);
+
+    document.addEventListener('keydown', function (e) {
+        if (document.getElementById('card-screen').style.display === 'none') return;
+        if (e.key === 'ArrowRight') { nextCard(); }
+        else if (e.key === 'ArrowLeft') { prevCard(); }
+        else if ((e.key === ' ' || e.key === 'Enter') && e.target.tagName !== 'BUTTON') { e.preventDefault(); flip(); }
+    });
+
+    // 스마트폰: 좌우로 밀어서 넘기기
+    var touchX = null, touchY = null;
+    cardEl.addEventListener('touchstart', function (e) {
+        touchX = e.touches[0].clientX;
+        touchY = e.touches[0].clientY;
+    }, { passive: true });
+    cardEl.addEventListener('touchend', function (e) {
+        if (touchX === null) return;
+        var dx = e.changedTouches[0].clientX - touchX;
+        var dy = e.changedTouches[0].clientY - touchY;
+        touchX = null;
+        if (Math.abs(dx) > 60 && Math.abs(dy) < 50) {
+            if (dx < 0) nextCard(); else prevCard();
+        }
+    }, { passive: true });
+
+    init();
+</script>
+</body>
+</html>

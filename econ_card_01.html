@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>경제학의 이해 플래시카드</title>
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" rel="stylesheet">
+<style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    /* index.html의 플래시카드 색(#6f42c1)에 맞춘 보라 계열 */
+    body {
+        font-family: 'Pretendard', sans-serif;
+        background: linear-gradient(135deg, #7c3aed 0%, #4c1d95 100%);
+        background-attachment: fixed;
+        min-height: 100vh;
+        min-height: 100dvh;
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        -webkit-tap-highlight-color: transparent;
+    }
+    .container { width: 100%; max-width: 850px; margin: auto; flex: 1; display: flex; flex-direction: column; justify-content: center; }
+
+    .header { text-align: center; color: white; margin-bottom: 20px; }
+    .header h1 { font-size: 2rem; font-weight: 800; margin-bottom: 6px; }
+    .header .sub { font-size: 1.05rem; font-weight: 600; opacity: 0.92; margin-bottom: 10px; word-break: keep-all; }
+    .header .count { font-size: 1.1rem; font-weight: 700; }
+    .progress { max-width: 340px; height: 6px; margin: 12px auto 0; background: rgba(255,255,255,0.25); border-radius: 3px; overflow: hidden; }
+    #bar { height: 100%; width: 0; background: white; border-radius: 3px; transition: width 0.3s; }
+
+    /* 카드 */
+    .stage { perspective: 1400px; margin: 12px 0; }
+    .card {
+        position: relative;
+        width: 100%;
+        height: min(460px, 60vh);
+        height: min(460px, 60dvh);
+        min-height: 320px;
+        cursor: pointer;
+        transition: transform 0.6s;
+        transform-style: preserve-3d;
+        border-radius: 20px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+    }
+    .card.flipped { transform: rotateY(180deg); }
+    .card:focus-visible { outline: 3px solid #fde68a; outline-offset: 4px; }
+
+    .side {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        padding: 20px 26px 18px;
+        border-radius: 20px;
+        overflow-y: auto;
+        backface-visibility: hidden;
+        -webkit-backface-visibility: hidden;
+        word-break: keep-all;
+        white-space: pre-line;
+    }
+    .front { background: white; color: #1e293b; }
+    .back { background: #f5f3ff; color: #4c1d95; transform: rotateY(180deg); }
+
+    .meta { display: flex; align-items: center; justify-content: space-between; min-height: 28px; white-space: normal; }
+    .chip { display: inline-block; padding: 3px 12px; border-radius: 20px; font-size: 0.85rem; font-weight: 800; }
+    .chip-q { background: #f1f5f9; color: #475569; }
+    .chip-a { background: #ddd6fe; color: #4c1d95; }
+    .stars { font-size: 0.95rem; font-weight: 800; color: #5b21b6; background: #ede9fe; padding: 3px 10px; border-radius: 20px; display: none; }
+
+    /* 내용이 길어도 위쪽이 잘리지 않도록 margin:auto로 가운데 맞춤 */
+    .body { margin: auto; padding: 14px 0; text-align: center; font-size: 1.4rem; font-weight: 700; line-height: 1.55; }
+    .back .body { font-size: 1.55rem; font-weight: 800; }
+    .src { min-height: 1.2em; text-align: center; font-size: 0.85rem; color: #64748b; white-space: normal; }
+
+    .tip { text-align: center; color: rgba(255,255,255,0.85); font-size: 0.9rem; margin: 4px 0 14px; word-break: keep-all; }
+
+    .controls { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 12px; }
+    .btn { padding: 18px 10px; border: none; border-radius: 12px; background: white; color: #5b21b6; font-family: inherit; font-size: 1.05rem; font-weight: 800; cursor: pointer; transition: 0.2s; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+    .btn:hover { background: #f1f5f9; transform: translateY(-2px); }
+    .btn:focus-visible { outline: 3px solid #fde68a; outline-offset: 2px; }
+
+    /* 데이터 검사 결과 화면 */
+    .problem-card { display: none; background: white; border-radius: 15px; padding: 28px; border-left: 6px solid #dc3545; box-shadow: 0 10px 30px rgba(0,0,0,0.25); color: #1e293b; }
+    .problem-card h2 { margin: 0 0 8px; font-size: 1.3rem; }
+    .problem-card .summary { margin: 0 0 16px; color: #55657d; line-height: 1.6; word-break: keep-all; }
+    .problem-list { list-style: none; margin: 0 0 8px; padding: 0; }
+    .problem-list li { display: flex; gap: 10px; padding: 10px 0; border-top: 1px solid #e0e7f1; line-height: 1.5; word-break: keep-all; }
+    .problem-list .tag { flex: none; min-width: 3.2rem; font-weight: 800; color: #dc3545; }
+    .problem-card .tips { margin: 12px 0 0; padding: 14px; background: #f3f6fa; border-radius: 10px; font-size: 0.92rem; line-height: 1.6; color: #2f3640; word-break: keep-all; }
+    .problem-card .tips ul { margin: 6px 0 0; padding-left: 20px; }
+    #partial-btn { width: 100%; padding: 16px; margin-top: 16px; border: none; border-radius: 10px; background: #6f42c1; color: white; font-weight: bold; font-size: 1.05rem; cursor: pointer; font-family: inherit; }
+    #partial-btn:focus-visible { outline: 3px solid #1e293b; outline-offset: 2px; }
+
+    @media (max-width: 600px) {
+        body { padding: 14px; }
+        .header h1 { font-size: 1.6rem; }
+        .side { padding: 16px 18px 14px; }
+        .body { font-size: 1.2rem; }
+        .back .body { font-size: 1.3rem; }
+        .controls { grid-template-columns: 1fr 1fr; }
+        .controls .btn-list { grid-column: 1 / -1; }
+        .btn { padding: 16px 10px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .card, #bar, .btn { transition: none; }
+    }
+</style>
+</head>
+<body>
+<div class="container">
+    <div id="problem-screen" class="problem-card" role="alert">
+        <h2 id="problem-title"></h2>
+        <p id="problem-summary" class="summary"></p>
+        <ul id="problem-list" class="problem-list"></ul>
+        <div id="problem-tips" class="tips"></div>
+        <button id="partial-btn" type="button"></button>
+    </div>
+
+    <div id="card-screen">
+        <div class="header">
+            <h1 id="page-title">플래시카드</h1>
+            <p class="sub" id="page-sub"></p>
+            <p class="count"><span id="current">1</span> / <span id="total">0</span></p>
+            <div class="progress"><div id="bar"></div></div>
+        </div>
+
+        <div class="stage">
+            <div class="card" id="flashcard" role="button" tabindex="0" aria-label="카드 뒤집기">
+                <div class="side front">
+                    <div class="meta"><span class="chip chip-q">질문</span><span class="stars" id="stars"></span></div>
+                    <div class="body" id="question"></div>
+                    <div class="src" id="source"></div>
+                </div>
+                <div class="side back">
+                    <div class="meta"><span class="chip chip-a">정답</span></div>
+                    <div class="body" id="answer"></div>
+                    <div class="src"></div>
+                </div>
+            </div>
+        </div>
+
+        <p class="tip">카드를 누르면 정답이 보여요. 화살표 키나 좌우로 밀어서 넘길 수 있어요.</p>
+
+        <div class="controls">
+            <button class="btn" type="button" onclick="prevCard()">이전</button>
+            <button class="btn" type="button" onclick="nextCard()">다음</button>
+            <button class="btn btn-list" type="button" onclick="location.href='index.html'">목록으로 돌아가기</button>
+        </div>
+    </div>
+</div>
+
+<!-- ① 오류 수집용: 반드시 맨 위(②, ③보다 앞)에 두세요. 수정하지 마세요. -->
+<script>
+    window.__dataErrors = [];
+    window.addEventListener('error', function (e) {
+        window.__dataErrors.push({ msg: e.message, line: e.lineno });
+    });
+</script>
+
+<!-- ② 강의 설정: 새 강의를 만들 때 번호와 제목만 고치세요. -->
+<script>
+    const LECTURE = { no: 1, title: "경제학의 기본개념" };
+</script>
+
+<!-- ③ 카드 데이터: 노트북LM이 만든 const cards = [...]; 를 통째로 덮어쓰세요.
+     아래 2장은 작동 확인용 예시입니다. 덮어쓸 때 이 예시도 같이 지우세요.
+     카드마다 q(질문)와 a(정답)가 모두 있어야 합니다. -->
+<script>
+    const cards = [
+        {"q": "★★★ 희소성(scarcity)의 경제학적 정의는 무엇인가? [교재 p.4, 워크북 p.12]",
+    "a": "인간의 무한한 욕구에 비해 이를 충족시킬 수 있는 자원이 상대적으로 부족한 상태"
+  },
+  {
+    "q": "★★★ 자유재(free goods)와 경제재(economic goods)를 구별하는 기준은 무엇인가? [교재 p.5, 워크북 p.13]",
+    "a": "희소성의 유무 (대가/가격 지불 여부)"
+  },
+  {
+    "q": "★★★ 기회비용(opportunity cost)의 정의는 무엇인가? [교재 p.6, 워크북 p.12]",
+    "a": "어떤 선택을 함으로써 포기해야 하는 여러 대안 중 가장 가치가 큰 대안의 가치"
+  },
+  {
+    "q": "★★★ 경제학적 기회비용을 구하는 공식(구성 요소)은 무엇인가? [교재 p.7, 워크북 p.12]",
+    "a": "명시적 비용(회계적 비용) + 암묵적 비용(포기한 수입/가치)"
+  },
+  {
+    "q": "★★★ 매몰비용(sunk cost)의 정의와 합리적 의사결정 시 처리 원칙은 무엇인가? [교재 p.7, 워크북 p.13]",
+    "a": "이미 지출되어 회수할 수 없는 비용으로, 합리적 의사결정 시 반드시 고려에서 제외해야 함"
+  },
+  {
+    "q": "★★★ 폴 새뮤얼슨이 제시한 모든 사회의 3대 기본 경제문제는 무엇인가? [교재 p.3, 워크북 p.12]",
+    "a": "무엇을 얼마만큼 생산할 것인가, 어떤 방식으로 생산할 것인가, 누구를 위해 생산할 것인가"
+  },
+  {
+    "q": "★★★ 경제순환모형에서 생산물시장의 거래 대상과 각 주체의 역할은 무엇인가? [교재 p.13, 워크북 p.15]",
+    "a": "재화·서비스가 거래되며, 기업이 공급자(판매자)이고 가계가 수요자(소비자)임"
+  },
+  {
+    "q": "★★★ 경제순환모형에서 요소시장의 거래 대상과 각 주체의 역할은 무엇인가? [교재 p.14, 워크북 p.15]",
+    "a": "생산요소(노동·자본·토지)가 거래되며, 가계가 공급자이고 기업이 수요자임"
+  },
+  {
+    "q": "★★★ 파레토 최적(Pareto optimal)의 정의는 무엇인가? [교재 p.15, 워크북 p.15]",
+    "a": "다른 사람의 후생을 줄이지 않고는 어느 누구의 후생도 높일 수 없는 자원배분의 효율적 상태"
+  },
+  {
+    "q": "★★★ 미시경제학과 거시경제학을 구분하는 핵심 기준은 무엇인가? [교재 p.15, 워크북 p.15]",
+    "a": "분석 대상의 단위 (개별 경제주체 및 시장 vs 국가 전체의 총량 지표)"
+  },
+  {
+    "q": "★★★ 실증경제학과 규범경제학의 핵심 차이는 무엇인가? [교재 p.16, 워크북 p.16]",
+    "a": "사실 및 인과관계 분석('what is') vs 주관적 가치판단 및 당위성 탐구('what ought to be')"
+  },
+  {
+    "q": "★★★ 유량(flow) 변수와 저량(stock) 변수의 차이는 무엇인가? [교재 p.18, 워크북 p.16]",
+    "a": "일정 기간 동안 측정되는 변수(유량) vs 특정 시점에 측정되는 변수(저량)"
+  },
+  {
+    "q": "★★★ 한계편익(MB)과 한계비용(MC)을 이용한 합리적 선택의 조건은 무엇인가? [교재 p.6]",
+    "a": "한계편익이 한계비용보다 크거나 같을 때(MB ≥ MC) 그 행위를 선택함"
+  },
+  {
+    "q": "★★★ 바스티아의 '깨진 유리창 우화'가 전하는 경제학적 시사점은 무엇인가? [교재 p.8]",
+    "a": "눈에 보이는 지출 효과 뒤에 숨겨진 '보이지 않는 기회비용'을 직시해야 함"
+  },
+  {
+    "q": "★★★ 밀턴 프리드먼이 제시한 바람직한 경제모형의 평가 기준은 무엇인가? [교재 p.12]",
+    "a": "가정의 현실성이 아니라 실제 경제현상에 대한 예측의 정확성"
+  },
+  {
+    "q": "★★☆ 동양의 어원인 '경세제민(經世濟民)'의 뜻과 특성은 무엇인가? [교재 p.3]",
+    "a": "세상을 다스리고 백성을 구한다는 사회 전체적·공공적 의미"
+  },
+  {
+    "q": "★★☆ 서양의 어원인 '오이코 노모스(oiko nomos)'의 뜻은 무엇인가? [교재 p.3]",
+    "a": "집안 살림살이를 관리하는 사람 또는 그 행위(이재술)"
+  },
+  {
+    "q": "★★☆ 라이어널 로빈스의 경제학 정의의 핵심은 무엇인가? [교재 p.10, 워크북 p.14]",
+    "a": "한정된 자원과 무한한 욕구 사이의 관계로서 인간 행동을 연구하는 가치중립적 과학"
+  },
+  {
+    "q": "★★☆ 앨프리드 마셜의 경제학 정의의 핵심은 무엇인가? [교재 p.9]",
+    "a": "인간의 일상 생활 연구이자 물질적 복지(well-being)의 획득과 사용에 관한 학문"
+  },
+  {
+    "q": "★★☆ 아담 스미스가 정의한 경제학의 궁극적 목적은 무엇인가? [교재 p.9]",
+    "a": "국민과 국가 모두를 부유하게 만드는 '국부(national wealth)'의 증진"
+  },
+  {
+    "q": "★★☆ 상충관계(trade-off)의 경제학적 의미는 무엇인가? [교재 p.8]",
+    "a": "자원의 희소성으로 인해 한 가지 목적을 선택하면 다른 목적을 포기해야 하는 관계"
+  },
+  {
+    "q": "★★☆ 경제학에서 말하는 '합리성(rationality)'이란 무엇인가? [교재 p.6]",
+    "a": "목적의 윤리성이 아닌, 주어진 목표를 달성하기 위한 '수단의 효율성'"
+  },
+  {
+    "q": "★★☆ 재화(goods)와 서비스(services)의 차이는 무엇인가? [교재 p.13]",
+    "a": "물질적 형태의 존재 유무 (재화는 물질적 형태 보유, 서비스는 인간의 가치 있는 활동)"
+  },
+  {
+    "q": "★★☆ 암묵적 비용(implicit cost)이란 무엇인가? [교재 p.7]",
+    "a": "직접적인 현금 지출은 없지만 어떤 선택으로 인해 포기한 수입이나 기회의 가치"
+  },
+  {
+    "q": "★★☆ 명시적 비용(explicit cost)이란 무엇인가? [교재 p.7]",
+    "a": "어떤 선택을 할 때 실제로 현금 지출이 이루어지고 장부에 기록되는 비용"
+  },
+  {
+    "q": "★★☆ 희소성(scarcity)과 희귀성(rarity)의 차이는 무엇인가? [교재 p.4]",
+    "a": "희소성은 인간의 욕구와의 상대적 부족 관계이며, 희귀성은 절대적 수량의 적음임"
+  },
+  {
+    "q": "★★☆ 깨끗한 공기나 물 같은 자유재가 경제재로 변하는 원인은 무엇인가? [교재 p.5]",
+    "a": "인구 증가, 환경 오염, 자원 고갈 등에 따른 상대적 희소성의 발생"
+  },
+  {
+    "q": "★★☆ 경제순환모형에서 실물의 흐름과 화폐의 흐름 간 관계는 어떠한가? [교재 p.14]",
+    "a": "서로 정확히 반대 방향으로 순환함"
+  },
+  {
+    "q": "★★☆ 경제주체인 가계(households)의 경제적 행동 목적은 무엇인가? [교재 p.13]",
+    "a": "재화와 서비스 소비를 통한 효용(utility) 극대화"
+  },
+  {
+    "q": "★★☆ 경제주체인 기업(firms)의 경제적 행동 목적은 무엇인가? [교재 p.13]",
+    "a": "생산요소를 결합하여 재화를 생산·판매함으로써 이윤(profit) 극대화"
+  },
+  {
+    "q": "★★☆ 경제모형(economic model)을 사용하는 가장 중요한 이유는 무엇인가? [교재 p.11]",
+    "a": "복잡한 현실 경제를 핵심 요소를 중심으로 단순화하여 인과관계를 명확히 분석하기 위함"
+  },
+  {
+    "q": "★★☆ 자원배분(resource allocation)의 의미는 무엇인가? [교재 p.3]",
+    "a": "희소한 자원을 누구에게, 얼마나, 어떤 용도로 나누어 사용할지 결정하는 과정"
+  },
+  {
+    "q": "★★☆ 파레토 개선(Pareto improvement)이란 무엇인가? [교재 p.15]",
+    "a": "어느 누구의 후생도 줄이지 않으면서 최소한 한 사람 이상의 후생을 높이는 상태 변화"
+  },
+  {
+    "q": "★★☆ 파레토 효율성과 분배의 공평성의 관계는 어떠한가? [교재 p.15, 워크북 p.15]",
+    "a": "파레토 효율성은 자원배분의 효율성만을 나타내며, 분배의 공평성을 보장하지 않음"
+  },
+  {
+    "q": "★★☆ 대표적인 유량(flow) 변수에는 어떤 것들이 있는가? [교재 p.18, 워크북 p.16]",
+    "a": "소득, 국민총생산(GDP), 수출입액, 투자액 등 (일정 기간 측정)"
+  },
+  {
+    "q": "★★☆ 대표적인 저량(stock) 변수에는 어떤 것들이 있는가? [교재 p.18, 워크북 p.16]",
+    "a": "통화량, 자본량, 외환보유액, 가계부채 잔액 등 (특정 시점 측정)"
+  },
+  {
+    "q": "★☆☆ 경제학의 아버지라 불리는 대표적인 고전파 경제학자는 누구인가? [교재 p.9]",
+    "a": "아담 스미스 (Adam Smith)"
+  },
+  {
+    "q": "★☆☆ 수요·공급 곡선과 탄력성 개념을 체계화한 근대 경제학자는 누구인가? [교재 p.9]",
+    "a": "앨프리드 마셜 (Alfred Marshall)"
+  },
+  {
+    "q": "★☆☆ 가치중립적 실증경제학을 강조한 20세기 경제학자는 누구인가? [교재 p.10]",
+    "a": "라이어널 로빈스 (Lionel Robbins)"
+  },
+  {
+    "q": "★☆☆ 모형의 가치 기준을 예측의 정확성으로 본 실증주의 경제학자는 누구인가? [교재 p.12]",
+    "a": "밀턴 프리드먼 (Milton Friedman)"
+  },
+  {
+    "q": "★☆☆ 깨진 유리창 우화를 작성하여 보이지 않는 기회비용을 강조한 학자는 누구인가? [교재 p.8]",
+    "a": "프레데리크 바스티아 (Frédéric Bastiat)"
+  },
+  {
+    "q": "★☆☆ 생산물시장에서 가계는 어떤 역할을 담당하는가? [교재 p.13]",
+    "a": "재화와 서비스를 구매하고 지불하는 수요자(소비자)"
+  },
+  {
+    "q": "★☆☆ 생산물시장에서 기업은 어떤 역할을 담당하는가? [교재 p.13]",
+    "a": "재화와 서비스를 생산하고 판매하는 공급자"
+  },
+  {
+    "q": "★☆☆ 요소시장에서 가계는 어떤 역할을 담당하는가? [교재 p.14]",
+    "a": "노동, 자본, 토지 등 생산요소를 공급하는 공급자"
+  },
+  {
+    "q": "★☆☆ 요소시장에서 기업은 어떤 역할을 담당하는가? [교재 p.14]",
+    "a": "생산요소를 수요하고 요소비용(임금, 이자, 지대)을 지불하는 수요자"
+  },
+  {
+    "q": "★☆☆ 경제학에서 다루는 편익(benefit)의 주관적 특성은 무엇인가? [교재 p.6]",
+    "a": "개인의 선호, 상황, 시기에 따라 느끼는 만족의 크기가 상이함"
+  },
+  {
+    "q": "★☆☆ 회계학적 이윤과 경제학적 이윤의 결정적 차이는 무엇인가? [교재 p.7]",
+    "a": "경제학적 이윤은 수입에서 명시적 비용 외에 암묵적 비용까지 추가 차감함"
+  },
+  {
+    "q": "★☆☆ 규범경제학 진술의 주요 표현 방식은 어떠한가? [교재 p.17]",
+    "a": "'~해야 한다', '~하는 것이 바람직하다' 등 가치판단적 형태"
+  },
+  {
+    "q": "★☆☆ 실증경제학 진술의 주요 표현 방식은 어떠한가? [교재 p.16]",
+    "a": "'~이다', '~할 것이다' 등 객관적 사실 및 인과관계 검증 형태"
+  },
+  {
+    "q": "★☆☆ 희소성이 발생하는 근본적인 원인은 무엇인가? [교재 p.4]",
+    "a": "인간의 무한한 욕구와 한정된 자원의 불일치"}
+    ];
+</script>
+
+<!-- ④ 프로그램 본체: 수정하지 마세요. -->
+<script>
+    var deck = [];
+    var cur = 0;
+    var swapTimer = null;
+
+    document.title = '제' + LECTURE.no + '강 - ' + LECTURE.title;
+    document.getElementById('page-title').textContent = '제' + LECTURE.no + '강 플래시카드';
+    document.getElementById('page-sub').textContent = LECTURE.title;
+
+    var cardEl = document.getElementById('flashcard');
+
+    function reduceMotion() {
+        return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    }
+
+    /* ---------- 데이터 검사 ---------- */
+    function validateCards(data) {
+        var errors = [];
+        var valid = [];
+
+        if (!Array.isArray(data) || data.length === 0) {
+            errors.push({ tag: '전체', text: 'cards가 비어 있거나 배열([ ])이 아닙니다.' });
+            return { errors: errors, valid: valid };
+        }
+
+        data.forEach(function (item, i) {
+            var tag = (i + 1) + '번 카드';
+            var problems = [];
+            if (!item || typeof item !== 'object') {
+                problems.push('카드가 { } 형식이 아닙니다.');
+            } else {
+                if (typeof item.q !== 'string' || !item.q.trim()) problems.push('q(질문)가 없거나 비어 있습니다.');
+                if (typeof item.a !== 'string' || !item.a.trim()) problems.push('a(정답)가 없거나 비어 있습니다.');
+            }
+            if (problems.length) {
+                problems.forEach(function (t) { errors.push({ tag: tag, text: t }); });
+            } else {
+                valid.push(item);
+            }
+        });
+
+        return { errors: errors, valid: valid };
+    }
+
+    function showProblemScreen(opts) {
+        document.getElementById('card-screen').style.display = 'none';
+        document.getElementById('problem-screen').style.display = 'block';
+        document.getElementById('problem-title').textContent = opts.title;
+        document.getElementById('problem-summary').textContent = opts.summary;
+
+        var list = document.getElementById('problem-list');
+        list.innerHTML = '';
+        opts.items.forEach(function (it) {
+            var li = document.createElement('li');
+            var tag = document.createElement('span');
+            tag.className = 'tag';
+            tag.textContent = it.tag;
+            var txt = document.createElement('span');
+            txt.textContent = it.text;
+            li.appendChild(tag);
+            li.appendChild(txt);
+            list.appendChild(li);
+        });
+
+        var tips = document.getElementById('problem-tips');
+        tips.innerHTML = '';
+        if (opts.tips && opts.tips.length) {
+            tips.appendChild(document.createTextNode('자주 생기는 원인'));
+            var ul = document.createElement('ul');
+            opts.tips.forEach(function (t) {
+                var li = document.createElement('li');
+                li.textContent = t;
+                ul.appendChild(li);
+            });
+            tips.appendChild(ul);
+            tips.style.display = 'block';
+        } else {
+            tips.style.display = 'none';
+        }
+
+        var btn = document.getElementById('partial-btn');
+        if (opts.buttonText) {
+            btn.textContent = opts.buttonText;
+            btn.style.display = 'block';
+            btn.onclick = opts.onButton;
+        } else {
+            btn.style.display = 'none';
+        }
+    }
+
+    function startDeck(list) {
+        deck = list;
+        cur = 0;
+        document.getElementById('problem-screen').style.display = 'none';
+        document.getElementById('card-screen').style.display = 'block';
+        render();
+    }
+
+    function init() {
+        // 데이터 문법 오류: ③ 블록이 아예 실행되지 못한 경우
+        if (typeof cards === 'undefined') {
+            var items = window.__dataErrors.map(function (er) {
+                return { tag: er.line ? ('약 ' + er.line + '줄') : '오류', text: er.msg };
+            });
+            if (!items.length) items.push({ tag: '오류', text: 'cards를 찾을 수 없습니다. const cards = [ ... ]; 형태가 맞는지 확인하세요.' });
+            showProblemScreen({
+                title: '⚠️ 카드 데이터를 읽지 못했어요',
+                summary: '데이터 부분에 문법 오류가 있어서 프로그램이 멈췄습니다. 아래 줄 근처를 확인하세요.',
+                items: items,
+                tips: [
+                    '문장 안에 큰따옴표(")가 들어 있음 → 작은따옴표(\')로 바꾸기',
+                    '카드와 카드 사이 쉼표(,) 빠짐, 또는 맨 끝의 ]; 가 지워짐',
+                    '문장 한가운데에서 줄이 바뀜 (한 문장은 한 줄로)',
+                    '붙여넣은 글에 // 가 포함되어 뒷부분이 주석 처리됨'
+                ]
+            });
+            return;
+        }
+
+        var result = validateCards(cards);
+
+        if (result.errors.length === 0) {
+            startDeck(result.valid);
+            return;
+        }
+
+        var total = Array.isArray(cards) ? cards.length : 0;
+        var badCount = total - result.valid.length;
+        showProblemScreen({
+            title: '⚠️ 고칠 곳이 ' + result.errors.length + '군데 있어요',
+            summary: badCount > 0
+                ? '전체 ' + total + '장 중 ' + badCount + '장에 문제가 있습니다. 데이터를 고치고 새로고침하세요.'
+                : '카드 데이터를 확인하고 새로고침하세요.',
+            items: result.errors,
+            tips: ['카드마다 q(질문)와 a(정답)가 모두 있어야 하고, 둘 다 글자(따옴표로 감싼 문장)여야 합니다'],
+            buttonText: result.valid.length > 0 ? '오류 없는 ' + result.valid.length + '장만 먼저 보기' : null,
+            onButton: function () { startDeck(result.valid); }
+        });
+    }
+
+    /* ---------- 카드 표시 ---------- */
+    // 질문 앞의 ★(중요도)와 끝의 [출처]를 따로 떼어 작은 표식으로 보여줍니다.
+    function parseQuestion(raw) {
+        var text = raw.trim();
+        var stars = '';
+        var src = '';
+        var m = text.match(/^([★☆]{1,5})\s*/);
+        if (m) { stars = m[1]; text = text.slice(m[0].length); }
+        var s = text.match(/\s*\[([^\]]{1,40})\]\s*$/);
+        if (s) { src = s[1]; text = text.slice(0, s.index); }
+        if (!text.trim()) { text = raw.trim(); stars = ''; src = ''; }
+        return { stars: stars, src: src, text: text };
+    }
+
+    function render() {
+        var c = deck[cur];
+        var p = parseQuestion(c.q);
+
+        document.getElementById('question').textContent = p.text;
+        document.getElementById('answer').textContent = c.a.trim();
+        document.getElementById('source').textContent = p.src ? '출처: ' + p.src : '';
+
+        var starsEl = document.getElementById('stars');
+        if (p.stars) {
+            var filled = (p.stars.match(/★/g) || []).length;
+            starsEl.textContent = p.stars;
+            starsEl.setAttribute('aria-label', '중요도 ' + p.stars.length + '개 중 ' + filled + '개');
+            starsEl.style.display = 'inline-block';
+        } else {
+            starsEl.style.display = 'none';
+        }
+
+        document.getElementById('current').textContent = cur + 1;
+        document.getElementById('total').textContent = deck.length;
+        document.getElementById('bar').style.width = ((cur + 1) / deck.length * 100) + '%';
+    }
+
+    function flip() { cardEl.classList.toggle('flipped'); }
+
+    function go(delta) {
+        cur = (cur + delta + deck.length) % deck.length;
+        clearTimeout(swapTimer);
+        if (cardEl.classList.contains('flipped') && !reduceMotion()) {
+            // 먼저 카드를 앞면으로 돌리고, 옆면이 되어 안 보일 때 내용을 바꿔서 다음 정답이 미리 비치지 않게 함
+            cardEl.classList.remove('flipped');
+            swapTimer = setTimeout(render, 300);
+        } else {
+            cardEl.classList.remove('flipped');
+            render();
+        }
+    }
+    function nextCard() { go(1); }
+    function prevCard() { go(-1); }
+
+    cardEl.addEventListener('click', flip);
+
+    document.addEventListener('keydown', function (e) {
+        if (document.getElementById('card-screen').style.display === 'none') return;
+        if (e.key === 'ArrowRight') { nextCard(); }
+        else if (e.key === 'ArrowLeft') { prevCard(); }
+        else if ((e.key === ' ' || e.key === 'Enter') && e.target.tagName !== 'BUTTON') { e.preventDefault(); flip(); }
+    });
+
+    // 스마트폰: 좌우로 밀어서 넘기기
+    var touchX = null, touchY = null;
+    cardEl.addEventListener('touchstart', function (e) {
+        touchX = e.touches[0].clientX;
+        touchY = e.touches[0].clientY;
+    }, { passive: true });
+    cardEl.addEventListener('touchend', function (e) {
+        if (touchX === null) return;
+        var dx = e.changedTouches[0].clientX - touchX;
+        var dy = e.changedTouches[0].clientY - touchY;
+        touchX = null;
+        if (Math.abs(dx) > 60 && Math.abs(dy) < 50) {
+            if (dx < 0) nextCard(); else prevCard();
+        }
+    }, { passive: true });
+
+    init();
+</script>
+</body>
+</html>

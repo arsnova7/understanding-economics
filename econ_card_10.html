@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>경제학의 이해 플래시카드</title>
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" rel="stylesheet">
+<style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    /* index.html의 플래시카드 색(#6f42c1)에 맞춘 보라 계열 */
+    body {
+        font-family: 'Pretendard', sans-serif;
+        background: linear-gradient(135deg, #7c3aed 0%, #4c1d95 100%);
+        background-attachment: fixed;
+        min-height: 100vh;
+        min-height: 100dvh;
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        -webkit-tap-highlight-color: transparent;
+    }
+    .container { width: 100%; max-width: 850px; margin: auto; flex: 1; display: flex; flex-direction: column; justify-content: center; }
+
+    .header { text-align: center; color: white; margin-bottom: 20px; }
+    .header h1 { font-size: 2rem; font-weight: 800; margin-bottom: 6px; }
+    .header .sub { font-size: 1.05rem; font-weight: 600; opacity: 0.92; margin-bottom: 10px; word-break: keep-all; }
+    .header .count { font-size: 1.1rem; font-weight: 700; }
+    .progress { max-width: 340px; height: 6px; margin: 12px auto 0; background: rgba(255,255,255,0.25); border-radius: 3px; overflow: hidden; }
+    #bar { height: 100%; width: 0; background: white; border-radius: 3px; transition: width 0.3s; }
+
+    /* 카드 */
+    .stage { perspective: 1400px; margin: 12px 0; }
+    .card {
+        position: relative;
+        width: 100%;
+        height: min(460px, 60vh);
+        height: min(460px, 60dvh);
+        min-height: 320px;
+        cursor: pointer;
+        transition: transform 0.6s;
+        transform-style: preserve-3d;
+        border-radius: 20px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+    }
+    .card.flipped { transform: rotateY(180deg); }
+    .card:focus-visible { outline: 3px solid #fde68a; outline-offset: 4px; }
+
+    .side {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        padding: 20px 26px 18px;
+        border-radius: 20px;
+        overflow-y: auto;
+        backface-visibility: hidden;
+        -webkit-backface-visibility: hidden;
+        word-break: keep-all;
+        white-space: pre-line;
+    }
+    .front { background: white; color: #1e293b; }
+    .back { background: #f5f3ff; color: #4c1d95; transform: rotateY(180deg); }
+
+    .meta { display: flex; align-items: center; justify-content: space-between; min-height: 28px; white-space: normal; }
+    .chip { display: inline-block; padding: 3px 12px; border-radius: 20px; font-size: 0.85rem; font-weight: 800; }
+    .chip-q { background: #f1f5f9; color: #475569; }
+    .chip-a { background: #ddd6fe; color: #4c1d95; }
+    .stars { font-size: 0.95rem; font-weight: 800; color: #5b21b6; background: #ede9fe; padding: 3px 10px; border-radius: 20px; display: none; }
+
+    /* 내용이 길어도 위쪽이 잘리지 않도록 margin:auto로 가운데 맞춤 */
+    .body { margin: auto; padding: 14px 0; text-align: center; font-size: 1.4rem; font-weight: 700; line-height: 1.55; }
+    .back .body { font-size: 1.55rem; font-weight: 800; }
+    .src { min-height: 1.2em; text-align: center; font-size: 0.85rem; color: #64748b; white-space: normal; }
+
+    .tip { text-align: center; color: rgba(255,255,255,0.85); font-size: 0.9rem; margin: 4px 0 14px; word-break: keep-all; }
+
+    .controls { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 12px; }
+    .btn { padding: 18px 10px; border: none; border-radius: 12px; background: white; color: #5b21b6; font-family: inherit; font-size: 1.05rem; font-weight: 800; cursor: pointer; transition: 0.2s; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+    .btn:hover { background: #f1f5f9; transform: translateY(-2px); }
+    .btn:focus-visible { outline: 3px solid #fde68a; outline-offset: 2px; }
+
+    /* 데이터 검사 결과 화면 */
+    .problem-card { display: none; background: white; border-radius: 15px; padding: 28px; border-left: 6px solid #dc3545; box-shadow: 0 10px 30px rgba(0,0,0,0.25); color: #1e293b; }
+    .problem-card h2 { margin: 0 0 8px; font-size: 1.3rem; }
+    .problem-card .summary { margin: 0 0 16px; color: #55657d; line-height: 1.6; word-break: keep-all; }
+    .problem-list { list-style: none; margin: 0 0 8px; padding: 0; }
+    .problem-list li { display: flex; gap: 10px; padding: 10px 0; border-top: 1px solid #e0e7f1; line-height: 1.5; word-break: keep-all; }
+    .problem-list .tag { flex: none; min-width: 3.2rem; font-weight: 800; color: #dc3545; }
+    .problem-card .tips { margin: 12px 0 0; padding: 14px; background: #f3f6fa; border-radius: 10px; font-size: 0.92rem; line-height: 1.6; color: #2f3640; word-break: keep-all; }
+    .problem-card .tips ul { margin: 6px 0 0; padding-left: 20px; }
+    #partial-btn { width: 100%; padding: 16px; margin-top: 16px; border: none; border-radius: 10px; background: #6f42c1; color: white; font-weight: bold; font-size: 1.05rem; cursor: pointer; font-family: inherit; }
+    #partial-btn:focus-visible { outline: 3px solid #1e293b; outline-offset: 2px; }
+
+    @media (max-width: 600px) {
+        body { padding: 14px; }
+        .header h1 { font-size: 1.6rem; }
+        .side { padding: 16px 18px 14px; }
+        .body { font-size: 1.2rem; }
+        .back .body { font-size: 1.3rem; }
+        .controls { grid-template-columns: 1fr 1fr; }
+        .controls .btn-list { grid-column: 1 / -1; }
+        .btn { padding: 16px 10px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .card, #bar, .btn { transition: none; }
+    }
+</style>
+</head>
+<body>
+<div class="container">
+    <div id="problem-screen" class="problem-card" role="alert">
+        <h2 id="problem-title"></h2>
+        <p id="problem-summary" class="summary"></p>
+        <ul id="problem-list" class="problem-list"></ul>
+        <div id="problem-tips" class="tips"></div>
+        <button id="partial-btn" type="button"></button>
+    </div>
+
+    <div id="card-screen">
+        <div class="header">
+            <h1 id="page-title">플래시카드</h1>
+            <p class="sub" id="page-sub"></p>
+            <p class="count"><span id="current">1</span> / <span id="total">0</span></p>
+            <div class="progress"><div id="bar"></div></div>
+        </div>
+
+        <div class="stage">
+            <div class="card" id="flashcard" role="button" tabindex="0" aria-label="카드 뒤집기">
+                <div class="side front">
+                    <div class="meta"><span class="chip chip-q">질문</span><span class="stars" id="stars"></span></div>
+                    <div class="body" id="question"></div>
+                    <div class="src" id="source"></div>
+                </div>
+                <div class="side back">
+                    <div class="meta"><span class="chip chip-a">정답</span></div>
+                    <div class="body" id="answer"></div>
+                    <div class="src"></div>
+                </div>
+            </div>
+        </div>
+
+        <p class="tip">카드를 누르면 정답이 보여요. 화살표 키나 좌우로 밀어서 넘길 수 있어요.</p>
+
+        <div class="controls">
+            <button class="btn" type="button" onclick="prevCard()">이전</button>
+            <button class="btn" type="button" onclick="nextCard()">다음</button>
+            <button class="btn btn-list" type="button" onclick="location.href='index.html'">목록으로 돌아가기</button>
+        </div>
+    </div>
+</div>
+
+<!-- ① 오류 수집용: 반드시 맨 위(②, ③보다 앞)에 두세요. 수정하지 마세요. -->
+<script>
+    window.__dataErrors = [];
+    window.addEventListener('error', function (e) {
+        window.__dataErrors.push({ msg: e.message, line: e.lineno });
+    });
+</script>
+
+<!-- ② 강의 설정: 새 강의를 만들 때 번호와 제목만 고치세요. -->
+<script>
+    const LECTURE = { no: 10, title: "장기 경제성장" };
+</script>
+
+<!-- ③ 카드 데이터: 노트북LM이 만든 const cards = [...]; 를 통째로 덮어쓰세요.
+     아래 2장은 작동 확인용 예시입니다. 덮어쓸 때 이 예시도 같이 지우세요.
+     카드마다 q(질문)와 a(정답)가 모두 있어야 합니다. -->
+<script>
+    const cards = [
+        {"q": "★★★ 경제성장(economic growth)의 정확한 경제학적 정의는 무엇인가? [교재 p.178, 워크북 p.109]",
+    "a": "1인당 실질 국내총생산(GDP)의 지속적인 증가"
+  },
+  {
+    "q": "★★★ 경제성장에서 지수적 성장(exponential growth)이란 무슨 뜻인가? [교재 p.178, 워크북 p.109]",
+    "a": "과거 축적된 성장의 토대 위에서 연속 복리로 누적되어 장기적으로 커다란 격차를 만드는 성장 특성"
+  },
+  {
+    "q": "★★★ 연평균 성장률 1%와 2%가 200년 동안 누적될 때 나타나는 소득 격차 비율은? [교재 p.179, 워크북 p.109]",
+    "a": "약 7배 이상 (1% 성장은 7.3배, 2% 성장은 52.5배 증가하여 약 7.17배 차이 발생)"
+  },
+  {
+    "q": "★★★ 총생산함수 Y = A × F(K, Lh) 에서 각 기호가 의미하는 생산요소는? [교재 p.182, 워크북 p.110]",
+    "a": "Y: 총생산, K: 물적자본, Lh: 인적자본(H), A: 기술수준"
+  },
+  {
+    "q": "★★★ 한계생산체감의 법칙(law of diminishing marginal returns)의 정의는? [교재 p.183, 워크북 p.114]",
+    "a": "다른 요소와 기술이 일정할 때 한 생산요소를 늘리면 추가 1단위당 생산 증가분(한계생산물)이 점차 줄어드는 현상"
+  },
+  {
+    "q": "★★★ 물적자본과 인적자본의 축적이 갖는 성장의 한계점은 무엇인가? [교재 p.184, 워크북 p.110]",
+    "a": "한계생산체감의 법칙으로 인해 자본 축적만으로는 장기적으로 성장이 정체 상태에 이름"
+  },
+  {
+    "q": "★★★ 한계생산체감을 극복하고 지속 가능한 장기 성장을 가능하게 하는 핵심 동력은? [교재 p.185, 워크북 p.110]",
+    "a": "기술진보 (Technological Progress)"
+  },
+  {
+    "q": "★★★ 근사적 성장요인(proximate causes) 3가지 요소는 무엇인가? [교재 p.186, 워크북 p.111]",
+    "a": "물적자본(K), 인적자본(H), 기술수준(A)"
+  },
+  {
+    "q": "★★★ 근본적 성장요인(fundamental causes) 3가지 요소는 무엇인가? [교재 p.186, 워크북 p.111]",
+    "a": "지리(Geography), 문화(Culture), 제도(Institutions)"
+  },
+  {
+    "q": "★★★ 경제학에서 제도(institution)의 핵심 기능 및 정의는 무엇인가? [교재 p.189, 워크북 p.110]",
+    "a": "사회 구성원의 경제적 행동(저축, 투자, 혁신)에 영향을 미치는 규칙이자 유인 체계(incentive system)"
+  },
+  {
+    "q": "★★★ 포괄적 제도(inclusive institutions)의 정의 및 특징은? [교재 p.191, 워크북 p.112]",
+    "a": "사유재산권을 보장하고 법의 지배와 공정한 시장 경쟁을 통해 장기적·지속적 성장을 가능하게 하는 제도"
+  },
+  {
+    "q": "★★★ 추출적 제도(extractive institutions)의 정의 및 한계는? [교재 p.191, 워크북 p.112]",
+    "a": "소수 엘리트가 자원과 권력을 독점하는 제도로, 단기 집중 성장은 가능하나 기술혁신 억제로 지속 성장에 실패함"
+  },
+  {
+    "q": "★★★ 자원의 저주(paradox of plenty / resource curse)란 무엇인가? [교재 p.188, 워크북 p.116]",
+    "a": "석유나 광물 등 풍부한 천연자원을 가진 국가가 지대추구와 산업 다각화 실패로 오히려 저성장을 겪는 현상"
+  },
+  {
+    "q": "★★★ 동일한 지리와 문화를 공유하지만 제도의 차이로 극명한 성장의 격차를 보인 대표적 사례는? [교재 p.188, 워크북 p.118]",
+    "a": "대한민국(남한)과 북한"
+  },
+  {
+    "q": "★★★ 기술진보(A의 증가)가 일어날 때 총생산함수 그래프의 변화 양상은? [교재 p.185, 10강]",
+    "a": "총생산함수 곡선 전체가 위쪽(상방)으로 이동함"
+  },
+  {
+    "q": "★★☆ 인적자본(Human Capital, H)의 구성 요소는 무엇인가? [교재 p.183]",
+    "a": "노동자의 수(L)에 지식, 교육, 훈련, 숙련도(h)를 곱한 효율적 노동력 (H = Lh)"
+  },
+  {
+    "q": "★★☆ 물적자본(Physical Capital, K)의 대표적인 예시 3가지는? [교재 p.182]",
+    "a": "공장 및 건물, 기계 및 장비, 도로 및 항만 등 인프라"
+  },
+  {
+    "q": "★★☆ 1920~2020년 후반 100년간 한국의 연평균 성장률과 1인당 GDP 증가 폭은? [교재 p.181]",
+    "a": "연평균 3.35% 성장, 1인당 GDP 약 47배 증가 (816달러 → 38,607달러)"
+  },
+  {
+    "q": "★★☆ 1820~2020년 200년간 전 세계 1인당 GDP의 평균 증가율 추이는? [교재 p.180]",
+    "a": "산업혁명 이후 지수적 성장이 본격화되어 세계 평균 소득이 10배 이상 증가함"
+  },
+  {
+    "q": "★★☆ 싱가포르와 홍콩이 열대 기후의 불리한 지리를 극복할 수 있었던 동력은? [교재 p.188]",
+    "a": "에어컨 및 의학 등 기술 발전과 우수한 무역 항만 인프라, 포괄적 경제 제도"
+  },
+  {
+    "q": "★★☆ 막스 베버(Max Weber)가 주장한 개신교 윤리(프로테스탄트 윤리)와 성장의 관계는? [교재 p.189]",
+    "a": "절약, 근면, 직업소명설 등의 프로테스탄트 윤리가 서구 자본주의 발전을 이끌었다는 주장"
+  },
+  {
+    "q": "★★☆ 아마르티아 센(Amartya Sen)이 문화적 성장 결정론을 비판한 핵심 이유는? [교재 p.189]",
+    "a": "가톨릭 국가나 동아시아 유교권 국가의 고도성장 등 반례가 나올 때마다 주장이 임시방편적으로 변형되었다고 지적함"
+  },
+  {
+    "q": "★★☆ 사유재산권(private property rights)의 확고한 보장이 경제성장에 주는 유인은? [교재 p.190]",
+    "a": "일하고 투자하여 얻은 성과를 안전하게 지켜줌으로써 저축, 투자, 혁신의 동기를 극대화함"
+  },
+  {
+    "q": "★★☆ 대중교육제도가 인적자본 형성과 경제성장에 기여하는 기전은? [교재 p.190]",
+    "a": "사회 구성원 전체에게 평등한 숙련 및 지식 습득 기회를 제공하여 인적자본(H)을 빠르게 확충함"
+  },
+  {
+    "q": "★★☆ 특허제도(patent system)가 기술혁신(A)을 유도하는 방식은? [교재 p.190]",
+    "a": "신기술 개발자에게 한시적 독점권을 부여하여 연구개발(R&D) 투자의 성과를 보장함"
+  },
+  {
+    "q": "★★☆ 금융제도(banking system)가 물적자본(K) 축적에 기여하는 역할은? [교재 p.190]",
+    "a": "가계의 저축 자금을 자금이 필요한 기업의 물적자본 투자로 효율적으로 중개함"
+  },
+  {
+    "q": "★★☆ 과거 소련(USSR)의 고도성장과 붕괴 과정이 시사하는 경제학적 교훈은? [교재 p.191]",
+    "a": "추출적 제도를 통한 자원의 강제 집행은 단기 성장을 이루나, 창의적 혁신 억제로 장기 지속 성장에 실패함"
+  },
+  {
+    "q": "★★☆ 포괄적 제도 하에서 비효율적 기업이 퇴출되고 혁신적 기업이 성장하도록 만드는 시장 원리는? [교재 p.191]",
+    "a": "시장 경쟁을 통한 엄격한 보상과 처벌의 원칙"
+  },
+  {
+    "q": "★★☆ 18세기 영국의 산업혁명을 이끈 핵심 자연자원 요인은? [교재 p.188]",
+    "a": "증기기관의 연료로 쓰인 풍부한 석탄 매장량"
+  },
+  {
+    "q": "★★☆ 내륙국(landlocked country)이 교역에서 겪는 주요 지리적 불이익은? [교재 p.188]",
+    "a": "해안/항구 접근성 부재로 인한 높은 무역 수송비용 발생"
+  },
+  {
+    "q": "★★☆ 1인당 GDP 성장률 구하는 공식은? [교재 p.178]",
+    "a": "g_t = (Y_t - Y_{t-1}) / Y_{t-1}"
+  },
+  {
+    "q": "★★☆ 수확체증(Increasing Returns)과 한계생산체감(Diminishing Marginal Returns)의 차이는? [교재 p.183]",
+    "a": "수확체증은 모든 투입 비율 확대 시 산출이 더 크게 늘어나는 것이고, 한계생산체감은 한 요소만 늘릴 때 추가 산출이 줄어드는 현상"
+  },
+  {
+    "q": "★★☆ 동아시아 4마리 용의 성장을 설명할 때 강조된 유교 문화의 핵심 요소는? [교재 p.189]",
+    "a": "높은 교육열과 근면성, 공동체 협력"
+  },
+  {
+    "q": "★★☆ 기술지식(Technological Knowledge)의 '비경합성(non-rivalry)' 특성이 성장에 주는 영향은? [교재 p.185]",
+    "a": "한 사람이 기술을 사용해도 타인의 사용을 방해하지 않아 지식이 사회 전체에 누적 확산됨"
+  },
+  {
+    "q": "★★☆ 법의 지배(rule of law)가 경제성장에 필수적인 이유는? [교재 p.190]",
+    "a": "정부나 권력자의 자의적인 재산 수탈을 막고 계약 이행을 강제하여 거래 안전성을 보장함"
+  },
+  {
+    "q": "★☆☆ 단순 총 GDP 증가와 1인당 GDP 증가의 구별점은? [교재 p.178]",
+    "a": "단순 총 GDP는 인구 증가로 덩치만 커진 것일 수 있으나, 1인당 GDP 증가는 국민의 실질적 생활수준 향상을 의미함"
+  },
+  {
+    "q": "★☆☆ 경제성장률 산출 시 명목 GDP 대신 실질 GDP를 사용하는 이유는? [교재 p.178]",
+    "a": "물가 상승에 따른 착시 현상을 제거하고 실질적인 생산량의 증가를 측정하기 위해"
+  },
+  {
+    "q": "★☆☆ 70의 법칙(Rule of 70)이란 무엇인가? [교재 p.179]",
+    "a": "70을 연간 성장률(%)로 나누면 원금이 약 2배가 되는 데 걸리는 년 수를 구하는 간이 공식"
+  },
+  {
+    "q": "★☆☆ 연평균 7% 성장하는 국가의 소득이 2배가 되는 데 걸리는 기간은? (70의 법칙 적용) [교재 p.179]",
+    "a": "약 10년 (70 ÷ 7 = 10)"
+  },
+  {
+    "q": "★☆☆ 물리적 생산요소 투입량의 증가 없이 기술(A)만 향상되어 나타나는 성장은? [교재 p.185]",
+    "a": "총요소생산성(TFP) 증가에 의한 성장"
+  },
+  {
+    "q": "★☆☆ 기술 수용 및 연구개발(R&D)을 주도하는 인적자본의 고도화 수단은? [교재 p.183]",
+    "a": "고등교육, 직업 훈련, 과학기술 인력 양성"
+  },
+  {
+    "q": "★☆☆ 아르헨티나가 20세기 초 부국에서 이후 성장이 정체된 주된 원인은? [교재 p.182]",
+    "a": "정국 불안, 포퓰리즘 정책, 추출적 제도로의 후퇴"
+  },
+  {
+    "q": "★☆☆ 열대 기후 지역이 역사적으로 경제성장에 불리했던 대표적 자연 조건 2가지는? [교재 p.187]",
+    "a": "풍토병(말라리아 등) 창궐, 열대 우림 토양의 농업 부적합성"
+  },
+  {
+    "q": "★☆☆ 창조적 파괴(Creative Destruction)의 경제학적 의미는? [교재 p.191]",
+    "a": "신기술과 혁신 기업이 등장하여 구기술과 기존 비효율 기업을 대체하는 성장 메커니즘"
+  },
+  {
+    "q": "★☆☆ 추출적 제도가 창조적 파괴를 억압하는 근본적 이유는? [교재 p.191]",
+    "a": "신기술과 새로운 기업의 등장이 소수 기득권 엘리트의 정치적·경제적 권력을 위협하기 때문"
+  },
+  {
+    "q": "★☆☆ 영토나 자연 자원이 적어도 고도성장을 이룰 수 있음을 보여준 동아시아 국가 예시는? [교재 p.188]",
+    "a": "한국, 대만, 싱가포르"
+  },
+  {
+    "q": "★☆☆ 지리적 조건이 결정론이 아님을 증명하는 경제학적 용어는? [교재 p.188]",
+    "a": "지리적 반전 (reversal of fortune)"
+  },
+  {
+    "q": "★☆☆ 포괄적 정치 제도와 포괄적 경제 제도의 관계는? [교재 p.191]",
+    "a": "다원주의적 정치 제도가 권력 독점을 막아 포괄적 경제 제도를 지속 가능하게 뒷받침함"
+  },
+  {
+    "q": "★☆☆ 경제성장이 가져다주는 궁극적인 사회적 혜택 3가지는? [교재 p.178]",
+    "a": "빈곤 퇴치, 보건 및 수명 연장, 교육 및 문화적 삶의 질 향상"
+  },
+  {
+    "q": "★☆☆ 지속 가능한 장기 경제성장의 가장 견고한 최종적 기반은 무엇인가? [교재 p.192]",
+    "a": "사유재산권, 법의 지배, 공정한 경쟁이 보장되는 포괄적 제도(inclusive institutions)의 구축"}
+    ];
+</script>
+
+<!-- ④ 프로그램 본체: 수정하지 마세요. -->
+<script>
+    var deck = [];
+    var cur = 0;
+    var swapTimer = null;
+
+    document.title = '제' + LECTURE.no + '강 - ' + LECTURE.title;
+    document.getElementById('page-title').textContent = '제' + LECTURE.no + '강 플래시카드';
+    document.getElementById('page-sub').textContent = LECTURE.title;
+
+    var cardEl = document.getElementById('flashcard');
+
+    function reduceMotion() {
+        return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    }
+
+    /* ---------- 데이터 검사 ---------- */
+    function validateCards(data) {
+        var errors = [];
+        var valid = [];
+
+        if (!Array.isArray(data) || data.length === 0) {
+            errors.push({ tag: '전체', text: 'cards가 비어 있거나 배열([ ])이 아닙니다.' });
+            return { errors: errors, valid: valid };
+        }
+
+        data.forEach(function (item, i) {
+            var tag = (i + 1) + '번 카드';
+            var problems = [];
+            if (!item || typeof item !== 'object') {
+                problems.push('카드가 { } 형식이 아닙니다.');
+            } else {
+                if (typeof item.q !== 'string' || !item.q.trim()) problems.push('q(질문)가 없거나 비어 있습니다.');
+                if (typeof item.a !== 'string' || !item.a.trim()) problems.push('a(정답)가 없거나 비어 있습니다.');
+            }
+            if (problems.length) {
+                problems.forEach(function (t) { errors.push({ tag: tag, text: t }); });
+            } else {
+                valid.push(item);
+            }
+        });
+
+        return { errors: errors, valid: valid };
+    }
+
+    function showProblemScreen(opts) {
+        document.getElementById('card-screen').style.display = 'none';
+        document.getElementById('problem-screen').style.display = 'block';
+        document.getElementById('problem-title').textContent = opts.title;
+        document.getElementById('problem-summary').textContent = opts.summary;
+
+        var list = document.getElementById('problem-list');
+        list.innerHTML = '';
+        opts.items.forEach(function (it) {
+            var li = document.createElement('li');
+            var tag = document.createElement('span');
+            tag.className = 'tag';
+            tag.textContent = it.tag;
+            var txt = document.createElement('span');
+            txt.textContent = it.text;
+            li.appendChild(tag);
+            li.appendChild(txt);
+            list.appendChild(li);
+        });
+
+        var tips = document.getElementById('problem-tips');
+        tips.innerHTML = '';
+        if (opts.tips && opts.tips.length) {
+            tips.appendChild(document.createTextNode('자주 생기는 원인'));
+            var ul = document.createElement('ul');
+            opts.tips.forEach(function (t) {
+                var li = document.createElement('li');
+                li.textContent = t;
+                ul.appendChild(li);
+            });
+            tips.appendChild(ul);
+            tips.style.display = 'block';
+        } else {
+            tips.style.display = 'none';
+        }
+
+        var btn = document.getElementById('partial-btn');
+        if (opts.buttonText) {
+            btn.textContent = opts.buttonText;
+            btn.style.display = 'block';
+            btn.onclick = opts.onButton;
+        } else {
+            btn.style.display = 'none';
+        }
+    }
+
+    function startDeck(list) {
+        deck = list;
+        cur = 0;
+        document.getElementById('problem-screen').style.display = 'none';
+        document.getElementById('card-screen').style.display = 'block';
+        render();
+    }
+
+    function init() {
+        // 데이터 문법 오류: ③ 블록이 아예 실행되지 못한 경우
+        if (typeof cards === 'undefined') {
+            var items = window.__dataErrors.map(function (er) {
+                return { tag: er.line ? ('약 ' + er.line + '줄') : '오류', text: er.msg };
+            });
+            if (!items.length) items.push({ tag: '오류', text: 'cards를 찾을 수 없습니다. const cards = [ ... ]; 형태가 맞는지 확인하세요.' });
+            showProblemScreen({
+                title: '⚠️ 카드 데이터를 읽지 못했어요',
+                summary: '데이터 부분에 문법 오류가 있어서 프로그램이 멈췄습니다. 아래 줄 근처를 확인하세요.',
+                items: items,
+                tips: [
+                    '문장 안에 큰따옴표(")가 들어 있음 → 작은따옴표(\')로 바꾸기',
+                    '카드와 카드 사이 쉼표(,) 빠짐, 또는 맨 끝의 ]; 가 지워짐',
+                    '문장 한가운데에서 줄이 바뀜 (한 문장은 한 줄로)',
+                    '붙여넣은 글에 // 가 포함되어 뒷부분이 주석 처리됨'
+                ]
+            });
+            return;
+        }
+
+        var result = validateCards(cards);
+
+        if (result.errors.length === 0) {
+            startDeck(result.valid);
+            return;
+        }
+
+        var total = Array.isArray(cards) ? cards.length : 0;
+        var badCount = total - result.valid.length;
+        showProblemScreen({
+            title: '⚠️ 고칠 곳이 ' + result.errors.length + '군데 있어요',
+            summary: badCount > 0
+                ? '전체 ' + total + '장 중 ' + badCount + '장에 문제가 있습니다. 데이터를 고치고 새로고침하세요.'
+                : '카드 데이터를 확인하고 새로고침하세요.',
+            items: result.errors,
+            tips: ['카드마다 q(질문)와 a(정답)가 모두 있어야 하고, 둘 다 글자(따옴표로 감싼 문장)여야 합니다'],
+            buttonText: result.valid.length > 0 ? '오류 없는 ' + result.valid.length + '장만 먼저 보기' : null,
+            onButton: function () { startDeck(result.valid); }
+        });
+    }
+
+    /* ---------- 카드 표시 ---------- */
+    // 질문 앞의 ★(중요도)와 끝의 [출처]를 따로 떼어 작은 표식으로 보여줍니다.
+    function parseQuestion(raw) {
+        var text = raw.trim();
+        var stars = '';
+        var src = '';
+        var m = text.match(/^([★☆]{1,5})\s*/);
+        if (m) { stars = m[1]; text = text.slice(m[0].length); }
+        var s = text.match(/\s*\[([^\]]{1,40})\]\s*$/);
+        if (s) { src = s[1]; text = text.slice(0, s.index); }
+        if (!text.trim()) { text = raw.trim(); stars = ''; src = ''; }
+        return { stars: stars, src: src, text: text };
+    }
+
+    function render() {
+        var c = deck[cur];
+        var p = parseQuestion(c.q);
+
+        document.getElementById('question').textContent = p.text;
+        document.getElementById('answer').textContent = c.a.trim();
+        document.getElementById('source').textContent = p.src ? '출처: ' + p.src : '';
+
+        var starsEl = document.getElementById('stars');
+        if (p.stars) {
+            var filled = (p.stars.match(/★/g) || []).length;
+            starsEl.textContent = p.stars;
+            starsEl.setAttribute('aria-label', '중요도 ' + p.stars.length + '개 중 ' + filled + '개');
+            starsEl.style.display = 'inline-block';
+        } else {
+            starsEl.style.display = 'none';
+        }
+
+        document.getElementById('current').textContent = cur + 1;
+        document.getElementById('total').textContent = deck.length;
+        document.getElementById('bar').style.width = ((cur + 1) / deck.length * 100) + '%';
+    }
+
+    function flip() { cardEl.classList.toggle('flipped'); }
+
+    function go(delta) {
+        cur = (cur + delta + deck.length) % deck.length;
+        clearTimeout(swapTimer);
+        if (cardEl.classList.contains('flipped') && !reduceMotion()) {
+            // 먼저 카드를 앞면으로 돌리고, 옆면이 되어 안 보일 때 내용을 바꿔서 다음 정답이 미리 비치지 않게 함
+            cardEl.classList.remove('flipped');
+            swapTimer = setTimeout(render, 300);
+        } else {
+            cardEl.classList.remove('flipped');
+            render();
+        }
+    }
+    function nextCard() { go(1); }
+    function prevCard() { go(-1); }
+
+    cardEl.addEventListener('click', flip);
+
+    document.addEventListener('keydown', function (e) {
+        if (document.getElementById('card-screen').style.display === 'none') return;
+        if (e.key === 'ArrowRight') { nextCard(); }
+        else if (e.key === 'ArrowLeft') { prevCard(); }
+        else if ((e.key === ' ' || e.key === 'Enter') && e.target.tagName !== 'BUTTON') { e.preventDefault(); flip(); }
+    });
+
+    // 스마트폰: 좌우로 밀어서 넘기기
+    var touchX = null, touchY = null;
+    cardEl.addEventListener('touchstart', function (e) {
+        touchX = e.touches[0].clientX;
+        touchY = e.touches[0].clientY;
+    }, { passive: true });
+    cardEl.addEventListener('touchend', function (e) {
+        if (touchX === null) return;
+        var dx = e.changedTouches[0].clientX - touchX;
+        var dy = e.changedTouches[0].clientY - touchY;
+        touchX = null;
+        if (Math.abs(dx) > 60 && Math.abs(dy) < 50) {
+            if (dx < 0) nextCard(); else prevCard();
+        }
+    }, { passive: true });
+
+    init();
+</script>
+</body>
+</html>

@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>경제학의 이해 플래시카드</title>
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" rel="stylesheet">
+<style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    /* index.html의 플래시카드 색(#6f42c1)에 맞춘 보라 계열 */
+    body {
+        font-family: 'Pretendard', sans-serif;
+        background: linear-gradient(135deg, #7c3aed 0%, #4c1d95 100%);
+        background-attachment: fixed;
+        min-height: 100vh;
+        min-height: 100dvh;
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        -webkit-tap-highlight-color: transparent;
+    }
+    .container { width: 100%; max-width: 850px; margin: auto; flex: 1; display: flex; flex-direction: column; justify-content: center; }
+
+    .header { text-align: center; color: white; margin-bottom: 20px; }
+    .header h1 { font-size: 2rem; font-weight: 800; margin-bottom: 6px; }
+    .header .sub { font-size: 1.05rem; font-weight: 600; opacity: 0.92; margin-bottom: 10px; word-break: keep-all; }
+    .header .count { font-size: 1.1rem; font-weight: 700; }
+    .progress { max-width: 340px; height: 6px; margin: 12px auto 0; background: rgba(255,255,255,0.25); border-radius: 3px; overflow: hidden; }
+    #bar { height: 100%; width: 0; background: white; border-radius: 3px; transition: width 0.3s; }
+
+    /* 카드 */
+    .stage { perspective: 1400px; margin: 12px 0; }
+    .card {
+        position: relative;
+        width: 100%;
+        height: min(460px, 60vh);
+        height: min(460px, 60dvh);
+        min-height: 320px;
+        cursor: pointer;
+        transition: transform 0.6s;
+        transform-style: preserve-3d;
+        border-radius: 20px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+    }
+    .card.flipped { transform: rotateY(180deg); }
+    .card:focus-visible { outline: 3px solid #fde68a; outline-offset: 4px; }
+
+    .side {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        padding: 20px 26px 18px;
+        border-radius: 20px;
+        overflow-y: auto;
+        backface-visibility: hidden;
+        -webkit-backface-visibility: hidden;
+        word-break: keep-all;
+        white-space: pre-line;
+    }
+    .front { background: white; color: #1e293b; }
+    .back { background: #f5f3ff; color: #4c1d95; transform: rotateY(180deg); }
+
+    .meta { display: flex; align-items: center; justify-content: space-between; min-height: 28px; white-space: normal; }
+    .chip { display: inline-block; padding: 3px 12px; border-radius: 20px; font-size: 0.85rem; font-weight: 800; }
+    .chip-q { background: #f1f5f9; color: #475569; }
+    .chip-a { background: #ddd6fe; color: #4c1d95; }
+    .stars { font-size: 0.95rem; font-weight: 800; color: #5b21b6; background: #ede9fe; padding: 3px 10px; border-radius: 20px; display: none; }
+
+    /* 내용이 길어도 위쪽이 잘리지 않도록 margin:auto로 가운데 맞춤 */
+    .body { margin: auto; padding: 14px 0; text-align: center; font-size: 1.4rem; font-weight: 700; line-height: 1.55; }
+    .back .body { font-size: 1.55rem; font-weight: 800; }
+    .src { min-height: 1.2em; text-align: center; font-size: 0.85rem; color: #64748b; white-space: normal; }
+
+    .tip { text-align: center; color: rgba(255,255,255,0.85); font-size: 0.9rem; margin: 4px 0 14px; word-break: keep-all; }
+
+    .controls { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 12px; }
+    .btn { padding: 18px 10px; border: none; border-radius: 12px; background: white; color: #5b21b6; font-family: inherit; font-size: 1.05rem; font-weight: 800; cursor: pointer; transition: 0.2s; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+    .btn:hover { background: #f1f5f9; transform: translateY(-2px); }
+    .btn:focus-visible { outline: 3px solid #fde68a; outline-offset: 2px; }
+
+    /* 데이터 검사 결과 화면 */
+    .problem-card { display: none; background: white; border-radius: 15px; padding: 28px; border-left: 6px solid #dc3545; box-shadow: 0 10px 30px rgba(0,0,0,0.25); color: #1e293b; }
+    .problem-card h2 { margin: 0 0 8px; font-size: 1.3rem; }
+    .problem-card .summary { margin: 0 0 16px; color: #55657d; line-height: 1.6; word-break: keep-all; }
+    .problem-list { list-style: none; margin: 0 0 8px; padding: 0; }
+    .problem-list li { display: flex; gap: 10px; padding: 10px 0; border-top: 1px solid #e0e7f1; line-height: 1.5; word-break: keep-all; }
+    .problem-list .tag { flex: none; min-width: 3.2rem; font-weight: 800; color: #dc3545; }
+    .problem-card .tips { margin: 12px 0 0; padding: 14px; background: #f3f6fa; border-radius: 10px; font-size: 0.92rem; line-height: 1.6; color: #2f3640; word-break: keep-all; }
+    .problem-card .tips ul { margin: 6px 0 0; padding-left: 20px; }
+    #partial-btn { width: 100%; padding: 16px; margin-top: 16px; border: none; border-radius: 10px; background: #6f42c1; color: white; font-weight: bold; font-size: 1.05rem; cursor: pointer; font-family: inherit; }
+    #partial-btn:focus-visible { outline: 3px solid #1e293b; outline-offset: 2px; }
+
+    @media (max-width: 600px) {
+        body { padding: 14px; }
+        .header h1 { font-size: 1.6rem; }
+        .side { padding: 16px 18px 14px; }
+        .body { font-size: 1.2rem; }
+        .back .body { font-size: 1.3rem; }
+        .controls { grid-template-columns: 1fr 1fr; }
+        .controls .btn-list { grid-column: 1 / -1; }
+        .btn { padding: 16px 10px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .card, #bar, .btn { transition: none; }
+    }
+</style>
+</head>
+<body>
+<div class="container">
+    <div id="problem-screen" class="problem-card" role="alert">
+        <h2 id="problem-title"></h2>
+        <p id="problem-summary" class="summary"></p>
+        <ul id="problem-list" class="problem-list"></ul>
+        <div id="problem-tips" class="tips"></div>
+        <button id="partial-btn" type="button"></button>
+    </div>
+
+    <div id="card-screen">
+        <div class="header">
+            <h1 id="page-title">플래시카드</h1>
+            <p class="sub" id="page-sub"></p>
+            <p class="count"><span id="current">1</span> / <span id="total">0</span></p>
+            <div class="progress"><div id="bar"></div></div>
+        </div>
+
+        <div class="stage">
+            <div class="card" id="flashcard" role="button" tabindex="0" aria-label="카드 뒤집기">
+                <div class="side front">
+                    <div class="meta"><span class="chip chip-q">질문</span><span class="stars" id="stars"></span></div>
+                    <div class="body" id="question"></div>
+                    <div class="src" id="source"></div>
+                </div>
+                <div class="side back">
+                    <div class="meta"><span class="chip chip-a">정답</span></div>
+                    <div class="body" id="answer"></div>
+                    <div class="src"></div>
+                </div>
+            </div>
+        </div>
+
+        <p class="tip">카드를 누르면 정답이 보여요. 화살표 키나 좌우로 밀어서 넘길 수 있어요.</p>
+
+        <div class="controls">
+            <button class="btn" type="button" onclick="prevCard()">이전</button>
+            <button class="btn" type="button" onclick="nextCard()">다음</button>
+            <button class="btn btn-list" type="button" onclick="location.href='index.html'">목록으로 돌아가기</button>
+        </div>
+    </div>
+</div>
+
+<!-- ① 오류 수집용: 반드시 맨 위(②, ③보다 앞)에 두세요. 수정하지 마세요. -->
+<script>
+    window.__dataErrors = [];
+    window.addEventListener('error', function (e) {
+        window.__dataErrors.push({ msg: e.message, line: e.lineno });
+    });
+</script>
+
+<!-- ② 강의 설정: 새 강의를 만들 때 번호와 제목만 고치세요. -->
+<script>
+    const LECTURE = { no: 9, title: "거시경제의 특성과 측정" };
+</script>
+
+<!-- ③ 카드 데이터: 노트북LM이 만든 const cards = [...]; 를 통째로 덮어쓰세요.
+     아래 2장은 작동 확인용 예시입니다. 덮어쓸 때 이 예시도 같이 지우세요.
+     카드마다 q(질문)와 a(정답)가 모두 있어야 합니다. -->
+<script>
+    const cards = [
+        {"q": "★★★ 미시경제학과 거시경제학의 가장 근본적인 차이점은 무엇인가? [교재 p.156, 워크북 p.103]",
+    "a": "미시경제학은 개별 경제주체의 의사결정과 시장 가격 결정을 다루고, 거시경제학은 경제 전체의 총량변수와 상호작용을 분석함"
+  },
+  {
+    "q": "★★★ 저축의 역설(paradox of thrift)의 정확한 정의와 메시지는? [교재 p.157, 워크북 p.103]",
+    "a": "개인들의 저축 증가(소비 축소)가 경제 전체의 총수요와 생산을 감소시켜 결과적으로 모두의 소득과 저축이 줄어드는 역설"
+  },
+  {
+    "q": "★★★ 국내총생산(GDP)의 정확한 경제학적 정의는 무엇인가? [교재 p.161, 워크북 p.101]",
+    "a": "일정 기간 동안 한 국가 영토 안에서 새로이 생산된 최종생산물의 시장가치의 총합"
+  },
+  {
+    "q": "★★★ GDP가 '유량(flow)' 변수라는 것은 무슨 의미인가? [교재 p.162, 워크북 p.101]",
+    "a": "특정 시점이 아닌 일정 기간(예: 1년, 1분기 등) 동안 흐르는 생산 성과를 측정한다는 뜻"
+  },
+  {
+    "q": "★★★ GDP 측정 시 중간투입물을 제외하고 '최종생산물'만 계산하는 이유는? [교재 p.162, 워크북 p.104]",
+    "a": "원자재 및 부품의 가치가 여러 단계에서 거듭 더해지는 중복계산(이중계산)의 오류를 방지하기 위해"
+  },
+  {
+    "q": "★★★ 부가가치(Value Added)의 경제학적 정의 및 계산 수식은? [교재 p.162, 워크북 p.101]",
+    "a": "기업이 생산 과정에서 새로 창출한 가치로, '총생산물 가치 - 중간투입물 가치'로 계산함"
+  },
+  {
+    "q": "★★★ 국민소득 삼면등가의 법칙이란 무엇인가? [교재 p.164, 워크북 p.101]",
+    "a": "한 경제의 국민소득을 생산, 지출, 분배의 3가지 측면에서 측정했을 때 그 가치가 항상 동일하다는 법칙"
+  },
+  {
+    "q": "★★★ 지출 측면 GDP의 4대 구성 수식(개방경제)은 무엇인가? [교재 p.163, 워크북 p.101]",
+    "a": "GDP = C(가계소비) + I(기업투자) + G(정부지출) + NX(순수출 = EX - IM)"
+  },
+  {
+    "q": "★★★ 당해 연도 생산량과 판매량이 일치하지 않을 때 지출 GDP를 맞춰주는 항목은? [교재 p.165, 워크북 p.105]",
+    "a": "재고투자 (팔리지 않고 남은 생산물은 기업이 스스로 구매한 재고변화로 간주함)"
+  },
+  {
+    "q": "★★★ 정부의 이전지출(연금, 실업급여 등)이 지출 GDP(G)에서 제외되는 이유는? [교재 p.163, 워크북 p.105]",
+    "a": "생산 대가가 아닌 단순 소득 재분배 지출이므로, 수령자가 이를 소비할 때(C) 이중계산되는 것을 막기 위해"
+  },
+  {
+    "q": "★★★ 명목 GDP(Nominal GDP)와 실질 GDP(Real GDP)의 결정적 차이는? [교재 p.167, 워크북 p.106]",
+    "a": "명목 GDP는 해당 연도 경상가격으로 측정하고, 실질 GDP는 기준연도 불변가격을 적용하여 물가 착시를 제거함"
+  },
+  {
+    "q": "★★★ GDP 디플레이터(GDP Deflator)의 산출 수식 및 도출 지표는? [교재 p.168, 워크북 p.102]",
+    "a": "(명목 GDP ÷ 실질 GDP) × 100 으로 산출하며, 경제 전체의 포괄적인 물가 수준과 변화를 측정함"
+  },
+  {
+    "q": "★★★ 국가 간 평균적 실질 구매력과 생활수준 비교에 '1인당 실질 GDP'를 쓰는 이유는? [교재 p.169, 워크북 p.102]",
+    "a": "실질 GDP로 물가 상승 착시를 없애고, 인구수로 나누어 국가 간 인구 규모 착시를 동시에 제거하기 때문"
+  },
+  {
+    "q": "★★★ 국내총소득(GDI)의 정의 및 산출 수식은? [교재 p.170, 워크북 p.102]",
+    "a": "GDP에 교역조건 변화에 따른 실질 무역손익을 더하여 영토 내 실질 구매력을 측정한 지표 (GDI = GDP + 무역손익)"
+  },
+  {
+    "q": "★★★ 국민총소득(GNI)의 정의 및 산출 수식은? [교재 p.170, 워크북 p.102]",
+    "a": "GDI에 대외순수취 요소소득을 합산하여 자국 국민 전체의 실질 구매력을 나타낸 국적 기준 소득 지표"
+  },
+  {
+    "q": "★★☆ 거시경제학의 5대 주요 연구 분야는 무엇인가? [교재 p.157, 워크북 p.103]",
+    "a": "장기 경제성장, 단기 경기변동, 금융(화폐/저축/투자), 국제무역, 국제금융"
+  },
+  {
+    "q": "★★☆ 거시경제의 4대 경제주체는 누구인가? [교재 p.158, 워크북 p.100]",
+    "a": "가계, 기업, 정부, 해외"
+  },
+  {
+    "q": "★★☆ 거시경제 순환에서 상호작용하는 3대 시장은 무엇인가? [교재 p.159, 워크북 p.100]",
+    "a": "생산물시장, 요소시장, 금융시장"
+  },
+  {
+    "q": "★★☆ 대외순수취 요소소득의 정의 및 수식은? [교재 p.170, 워크북 p.102]",
+    "a": "자국 국민이 해외에서 번 요소소득에서 외국인이 자국 내에서 번 요소소득을 뺀 값"
+  },
+  {
+    "q": "★★☆ 구매력 평가(PPP) GDP의 개념 및 적용 목적은? [교재 p.171, 워크북 p.102]",
+    "a": "동일한 소비바구니 구매 비용을 기준으로 각국 물가 수준 차이를 보정하여 실질 생활수준을 비교함"
+  },
+  {
+    "q": "★★☆ 순국내총생산(NDP)의 구하는 공식 및 의미는? [교재 p.165, 워크북 p.102]",
+    "a": "GDP - 감가상각(고정자본소모) (생산 과정에서 마모된 물적자본을 뺀 순수한 자본 변화량)"
+  },
+  {
+    "q": "★★☆ 단기 경기변동을 조절하는 2대 거시경제정책 수단은? [교재 p.157, 워크북 p.101]",
+    "a": "정부 예산·세금을 쓰는 재정정책(Fiscal Policy)과 중앙은행이 금리·통화량을 조절하는 통화정책(Monetary Policy)"
+  },
+  {
+    "q": "★★☆ 주부의 가사노동 및 자녀 육아가 GDP 집계에서 빠지는 근본 원인은? [교재 p.165, 워크북 p.105]",
+    "a": "시장에서 화폐로 거래되지 않는 비시장 거래 생산물이기 때문"
+  },
+  {
+    "q": "★★☆ 지하경제(underground economy)가 GDP 통계에 가져오는 오류는? [교재 p.165, 워크북 p.105]",
+    "a": "세금 회피 등의 음성적 거래가 누락되어 실제 한 국가의 전체 경제 활동 규모가 저평가됨"
+  },
+  {
+    "q": "★★☆ 공장 환경오염이 심해져 오염 정화 비용 및 병원비 지출이 증가할 때 GDP의 변화는? [교재 p.166]",
+    "a": "삶의 질과 환경은 악화되었으나 오염 정화 및 의료 지출이 시장 거래로 집계되어 GDP는 오히려 증가함"
+  },
+  {
+    "q": "★★☆ 교역조건(terms of trade) 악화가 실질 GDI에 미치는 영향은? [교재 p.169]",
+    "a": "수출재 가격 하락/수입재 가격 상승으로 실질 무역손실이 발생하여 실질 GDI가 실질 GDP보다 작아짐"
+  },
+  {
+    "q": "★★☆ 폐쇄경제(Closed Economy)와 개방경제(Open Economy)의 지출 GDP 공식 차이는? [교재 p.164]",
+    "a": "폐쇄경제: C + I + G / 개방경제: C + I + G + NX (순수출 추가)"
+  },
+  {
+    "q": "★★☆ 가계의 자산 구입(주식, 채권, 중고차 매입)이 GDP에 포함되지 않는 이유는? [교재 p.163]",
+    "a": "당해 연도에 새로 생산된 실물 재화·서비스가 아니며 단지 권리나 기존 소유권의 이전에 불과하기 때문"
+  },
+  {
+    "q": "★★☆ 기업의 설비투자 및 신축 주택 매입이 C(소비)가 아닌 I(투자)로 분류되는 이유는? [교재 p.163]",
+    "a": "소비되어 사라지는 재화가 아니라 향후 지속적으로 생산 서비스를 제공할 물적 자본의 형성이기 때문"
+  },
+  {
+    "q": "★★☆ 기준연도의 명목 GDP와 실질 GDP의 관계 및 GDP 디플레이터 값은? [교재 p.168]",
+    "a": "기준연도에는 명목 GDP = 실질 GDP 이며, GDP 디플레이터는 정확히 100임"
+  },
+  {
+    "q": "★★☆ OECD가 GDP의 삶의 질 측정 한계를 보완하기 위해 발표하는 지표는? [교재 p.166]",
+    "a": "더 나은 삶의 질 지수 (Better Life Index, BLI)"
+  },
+  {
+    "q": "★★☆ 한국인 손흥민 선수가 영국 축구팀에서 버는 연봉은 한국의 어떤 지표에 포함되는가? [교재 p.170]",
+    "a": "한국 GDP에는 미포함(영국 GDP에 포함), 한국의 대외수취 요소소득으로 한국 GNI에 포함됨"
+  },
+  {
+    "q": "★★☆ 국내 체류 외국인 용역 노동자가 한국에서 올린 노동 소득은 한국의 어떤 지표에 포함되는가? [교재 p.170]",
+    "a": "한국 GDP 및 GDI에 포함되며, 대외지급 요소소득으로 차감되어 한국 GNI에서는 제외됨"
+  },
+  {
+    "q": "★★☆ 실질 GDP의 성장률이 산출하는 국가 경제 성과의 명칭은? [교재 p.168]",
+    "a": "실질 경제성장률 (Economic Growth Rate)"
+  },
+  {
+    "q": "★★☆ 한국은행 국민계정 표에서 생산 GDP와 지출 GDP 간의 집계 차이를 조정하는 항목은? [교재 p.173]",
+    "a": "통계상 불일치 (statistical discrepancy)"
+  },
+  {
+    "q": "★☆☆ 유량(flow) 변수의 정의 및 대표 예시 3가지는? [교재 p.162]",
+    "a": "일정 기간 동안 측정되는 양 (예: GDP, 연간 소득, 월간 소비지출)"
+  },
+  {
+    "q": "★☆☆ 저량(stock) 변수의 정의 및 대표 예시 3가지는? [교재 p.162]",
+    "a": "특정 시점에 존재하는 잔액 수량 (예: 자본량, 국부, 통화량)"
+  },
+  {
+    "q": "★☆☆ 경상가격(current prices)이란 무슨 뜻인가? [교재 p.167]",
+    "a": "해당 재화가 생산된 당해 연도의 실제 시장가격"
+  },
+  {
+    "q": "★☆☆ 불변가격(constant prices)이란 무슨 뜻인가? [교재 p.167]",
+    "a": "물가 변동을 배제하기 위해 고정시킨 기준연도의 시장가격"
+  },
+  {
+    "q": "★☆☆ GDP 계산 시 토지 거래 금액이 제외되는 이유는? [교재 p.161]",
+    "a": "토지는 자연이 준 자산으로 인간이 당해 연도에 '새로 생산한' 생산물이 아니기 때문"
+  },
+  {
+    "q": "★☆☆ 중고품(중고차, 중고가전) 거래액이 올해 GDP에서 제외되는 이유는? [교재 p.161]",
+    "a": "생산된 연도의 GDP에 이미 계상되었으며, 올해 새로이 창출된 생산물이 아니기 때문"
+  },
+  {
+    "q": "★☆☆ 중고차 매매 중개업자가 받아 간 '중개 수수료'는 올해 GDP에 포함되는가? [교재 p.161]",
+    "a": "포함됨 (올해 새로 제공된 중개 서비스라는 최종 서비스 가치이므로)"
+  },
+  {
+    "q": "★☆☆ 실질 GDP 산출 시 연쇄상쇄법(Chain-weighting)이란? [교재 p.168]",
+    "a": "고정된 먼 과거 기준연도 대신 매년 인접 연도의 가격 가중치를 연속 연결하여 실질 GDP를 구하는 방식"
+  },
+  {
+    "q": "★☆☆ 빅맥 지수(Big Mac Index)의 경제학적 기반 이론은? [교재 p.171]",
+    "a": "일물일가의 법칙에 기초한 구매력 평가(PPP) 이론"
+  },
+  {
+    "q": "★☆☆ 국민처분가능소득(NDI)의 정의는? [교재 p.171]",
+    "a": "국민이 소비나 저축으로 자유롭게 처분할 수 있는 소득 (GNI에서 국외순수취 경상이전을 합산하고 감가상각 차감)"
+  },
+  {
+    "q": "★☆☆ 생산자물가지수(PPI)와 소비자물가지수(CPI)의 차이는? [교재 p.168]",
+    "a": "PPI는 도매/생산자 판매 단계의 상품 가격 변동, CPI는 가계가 소비 목적으로 구매하는 품목 가격 변동을 측정함"
+  },
+  {
+    "q": "★☆☆ 잠재 GDP(Potential GDP)의 정확한 개념은? [교재 p.157]",
+    "a": "한 나라의 노동과 자본 등 모든 생산요소를 정상적으로 투입했을 때 물가상승 유발 없이 달성할 수 있는 최대 GDP"
+  },
+  {
+    "q": "★☆☆ GDP 갭(GDP Gap)의 정의 및 수식은? [교재 p.157]",
+    "a": "실제 GDP - 잠재 GDP (양수이면 인플레이션 갭, 음수이면 디플레이션 갭)"
+  },
+  {
+    "q": "★☆☆ 경기순환(Business Cycle)의 4대 진행 단계는? [교재 p.157]",
+    "a": "회복기 → 확장기(정점) → 후퇴기 → 수축기(저점)"
+  },
+  {
+    "q": "★☆☆ 대외지급 요소소득의 정의는? [교재 p.170]",
+    "a": "국내 영토에서 외국인 노동자나 외국 자본이 벌어들여 해외로 송금/유출되는 요소소득"}
+    ];
+</script>
+
+<!-- ④ 프로그램 본체: 수정하지 마세요. -->
+<script>
+    var deck = [];
+    var cur = 0;
+    var swapTimer = null;
+
+    document.title = '제' + LECTURE.no + '강 - ' + LECTURE.title;
+    document.getElementById('page-title').textContent = '제' + LECTURE.no + '강 플래시카드';
+    document.getElementById('page-sub').textContent = LECTURE.title;
+
+    var cardEl = document.getElementById('flashcard');
+
+    function reduceMotion() {
+        return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    }
+
+    /* ---------- 데이터 검사 ---------- */
+    function validateCards(data) {
+        var errors = [];
+        var valid = [];
+
+        if (!Array.isArray(data) || data.length === 0) {
+            errors.push({ tag: '전체', text: 'cards가 비어 있거나 배열([ ])이 아닙니다.' });
+            return { errors: errors, valid: valid };
+        }
+
+        data.forEach(function (item, i) {
+            var tag = (i + 1) + '번 카드';
+            var problems = [];
+            if (!item || typeof item !== 'object') {
+                problems.push('카드가 { } 형식이 아닙니다.');
+            } else {
+                if (typeof item.q !== 'string' || !item.q.trim()) problems.push('q(질문)가 없거나 비어 있습니다.');
+                if (typeof item.a !== 'string' || !item.a.trim()) problems.push('a(정답)가 없거나 비어 있습니다.');
+            }
+            if (problems.length) {
+                problems.forEach(function (t) { errors.push({ tag: tag, text: t }); });
+            } else {
+                valid.push(item);
+            }
+        });
+
+        return { errors: errors, valid: valid };
+    }
+
+    function showProblemScreen(opts) {
+        document.getElementById('card-screen').style.display = 'none';
+        document.getElementById('problem-screen').style.display = 'block';
+        document.getElementById('problem-title').textContent = opts.title;
+        document.getElementById('problem-summary').textContent = opts.summary;
+
+        var list = document.getElementById('problem-list');
+        list.innerHTML = '';
+        opts.items.forEach(function (it) {
+            var li = document.createElement('li');
+            var tag = document.createElement('span');
+            tag.className = 'tag';
+            tag.textContent = it.tag;
+            var txt = document.createElement('span');
+            txt.textContent = it.text;
+            li.appendChild(tag);
+            li.appendChild(txt);
+            list.appendChild(li);
+        });
+
+        var tips = document.getElementById('problem-tips');
+        tips.innerHTML = '';
+        if (opts.tips && opts.tips.length) {
+            tips.appendChild(document.createTextNode('자주 생기는 원인'));
+            var ul = document.createElement('ul');
+            opts.tips.forEach(function (t) {
+                var li = document.createElement('li');
+                li.textContent = t;
+                ul.appendChild(li);
+            });
+            tips.appendChild(ul);
+            tips.style.display = 'block';
+        } else {
+            tips.style.display = 'none';
+        }
+
+        var btn = document.getElementById('partial-btn');
+        if (opts.buttonText) {
+            btn.textContent = opts.buttonText;
+            btn.style.display = 'block';
+            btn.onclick = opts.onButton;
+        } else {
+            btn.style.display = 'none';
+        }
+    }
+
+    function startDeck(list) {
+        deck = list;
+        cur = 0;
+        document.getElementById('problem-screen').style.display = 'none';
+        document.getElementById('card-screen').style.display = 'block';
+        render();
+    }
+
+    function init() {
+        // 데이터 문법 오류: ③ 블록이 아예 실행되지 못한 경우
+        if (typeof cards === 'undefined') {
+            var items = window.__dataErrors.map(function (er) {
+                return { tag: er.line ? ('약 ' + er.line + '줄') : '오류', text: er.msg };
+            });
+            if (!items.length) items.push({ tag: '오류', text: 'cards를 찾을 수 없습니다. const cards = [ ... ]; 형태가 맞는지 확인하세요.' });
+            showProblemScreen({
+                title: '⚠️ 카드 데이터를 읽지 못했어요',
+                summary: '데이터 부분에 문법 오류가 있어서 프로그램이 멈췄습니다. 아래 줄 근처를 확인하세요.',
+                items: items,
+                tips: [
+                    '문장 안에 큰따옴표(")가 들어 있음 → 작은따옴표(\')로 바꾸기',
+                    '카드와 카드 사이 쉼표(,) 빠짐, 또는 맨 끝의 ]; 가 지워짐',
+                    '문장 한가운데에서 줄이 바뀜 (한 문장은 한 줄로)',
+                    '붙여넣은 글에 // 가 포함되어 뒷부분이 주석 처리됨'
+                ]
+            });
+            return;
+        }
+
+        var result = validateCards(cards);
+
+        if (result.errors.length === 0) {
+            startDeck(result.valid);
+            return;
+        }
+
+        var total = Array.isArray(cards) ? cards.length : 0;
+        var badCount = total - result.valid.length;
+        showProblemScreen({
+            title: '⚠️ 고칠 곳이 ' + result.errors.length + '군데 있어요',
+            summary: badCount > 0
+                ? '전체 ' + total + '장 중 ' + badCount + '장에 문제가 있습니다. 데이터를 고치고 새로고침하세요.'
+                : '카드 데이터를 확인하고 새로고침하세요.',
+            items: result.errors,
+            tips: ['카드마다 q(질문)와 a(정답)가 모두 있어야 하고, 둘 다 글자(따옴표로 감싼 문장)여야 합니다'],
+            buttonText: result.valid.length > 0 ? '오류 없는 ' + result.valid.length + '장만 먼저 보기' : null,
+            onButton: function () { startDeck(result.valid); }
+        });
+    }
+
+    /* ---------- 카드 표시 ---------- */
+    // 질문 앞의 ★(중요도)와 끝의 [출처]를 따로 떼어 작은 표식으로 보여줍니다.
+    function parseQuestion(raw) {
+        var text = raw.trim();
+        var stars = '';
+        var src = '';
+        var m = text.match(/^([★☆]{1,5})\s*/);
+        if (m) { stars = m[1]; text = text.slice(m[0].length); }
+        var s = text.match(/\s*\[([^\]]{1,40})\]\s*$/);
+        if (s) { src = s[1]; text = text.slice(0, s.index); }
+        if (!text.trim()) { text = raw.trim(); stars = ''; src = ''; }
+        return { stars: stars, src: src, text: text };
+    }
+
+    function render() {
+        var c = deck[cur];
+        var p = parseQuestion(c.q);
+
+        document.getElementById('question').textContent = p.text;
+        document.getElementById('answer').textContent = c.a.trim();
+        document.getElementById('source').textContent = p.src ? '출처: ' + p.src : '';
+
+        var starsEl = document.getElementById('stars');
+        if (p.stars) {
+            var filled = (p.stars.match(/★/g) || []).length;
+            starsEl.textContent = p.stars;
+            starsEl.setAttribute('aria-label', '중요도 ' + p.stars.length + '개 중 ' + filled + '개');
+            starsEl.style.display = 'inline-block';
+        } else {
+            starsEl.style.display = 'none';
+        }
+
+        document.getElementById('current').textContent = cur + 1;
+        document.getElementById('total').textContent = deck.length;
+        document.getElementById('bar').style.width = ((cur + 1) / deck.length * 100) + '%';
+    }
+
+    function flip() { cardEl.classList.toggle('flipped'); }
+
+    function go(delta) {
+        cur = (cur + delta + deck.length) % deck.length;
+        clearTimeout(swapTimer);
+        if (cardEl.classList.contains('flipped') && !reduceMotion()) {
+            // 먼저 카드를 앞면으로 돌리고, 옆면이 되어 안 보일 때 내용을 바꿔서 다음 정답이 미리 비치지 않게 함
+            cardEl.classList.remove('flipped');
+            swapTimer = setTimeout(render, 300);
+        } else {
+            cardEl.classList.remove('flipped');
+            render();
+        }
+    }
+    function nextCard() { go(1); }
+    function prevCard() { go(-1); }
+
+    cardEl.addEventListener('click', flip);
+
+    document.addEventListener('keydown', function (e) {
+        if (document.getElementById('card-screen').style.display === 'none') return;
+        if (e.key === 'ArrowRight') { nextCard(); }
+        else if (e.key === 'ArrowLeft') { prevCard(); }
+        else if ((e.key === ' ' || e.key === 'Enter') && e.target.tagName !== 'BUTTON') { e.preventDefault(); flip(); }
+    });
+
+    // 스마트폰: 좌우로 밀어서 넘기기
+    var touchX = null, touchY = null;
+    cardEl.addEventListener('touchstart', function (e) {
+        touchX = e.touches[0].clientX;
+        touchY = e.touches[0].clientY;
+    }, { passive: true });
+    cardEl.addEventListener('touchend', function (e) {
+        if (touchX === null) return;
+        var dx = e.changedTouches[0].clientX - touchX;
+        var dy = e.changedTouches[0].clientY - touchY;
+        touchX = null;
+        if (Math.abs(dx) > 60 && Math.abs(dy) < 50) {
+            if (dx < 0) nextCard(); else prevCard();
+        }
+    }, { passive: true });
+
+    init();
+</script>
+</body>
+</html>

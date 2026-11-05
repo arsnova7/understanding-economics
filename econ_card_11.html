@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>경제학의 이해 플래시카드</title>
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" rel="stylesheet">
+<style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    /* index.html의 플래시카드 색(#6f42c1)에 맞춘 보라 계열 */
+    body {
+        font-family: 'Pretendard', sans-serif;
+        background: linear-gradient(135deg, #7c3aed 0%, #4c1d95 100%);
+        background-attachment: fixed;
+        min-height: 100vh;
+        min-height: 100dvh;
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        -webkit-tap-highlight-color: transparent;
+    }
+    .container { width: 100%; max-width: 850px; margin: auto; flex: 1; display: flex; flex-direction: column; justify-content: center; }
+
+    .header { text-align: center; color: white; margin-bottom: 20px; }
+    .header h1 { font-size: 2rem; font-weight: 800; margin-bottom: 6px; }
+    .header .sub { font-size: 1.05rem; font-weight: 600; opacity: 0.92; margin-bottom: 10px; word-break: keep-all; }
+    .header .count { font-size: 1.1rem; font-weight: 700; }
+    .progress { max-width: 340px; height: 6px; margin: 12px auto 0; background: rgba(255,255,255,0.25); border-radius: 3px; overflow: hidden; }
+    #bar { height: 100%; width: 0; background: white; border-radius: 3px; transition: width 0.3s; }
+
+    /* 카드 */
+    .stage { perspective: 1400px; margin: 12px 0; }
+    .card {
+        position: relative;
+        width: 100%;
+        height: min(460px, 60vh);
+        height: min(460px, 60dvh);
+        min-height: 320px;
+        cursor: pointer;
+        transition: transform 0.6s;
+        transform-style: preserve-3d;
+        border-radius: 20px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+    }
+    .card.flipped { transform: rotateY(180deg); }
+    .card:focus-visible { outline: 3px solid #fde68a; outline-offset: 4px; }
+
+    .side {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        padding: 20px 26px 18px;
+        border-radius: 20px;
+        overflow-y: auto;
+        backface-visibility: hidden;
+        -webkit-backface-visibility: hidden;
+        word-break: keep-all;
+        white-space: pre-line;
+    }
+    .front { background: white; color: #1e293b; }
+    .back { background: #f5f3ff; color: #4c1d95; transform: rotateY(180deg); }
+
+    .meta { display: flex; align-items: center; justify-content: space-between; min-height: 28px; white-space: normal; }
+    .chip { display: inline-block; padding: 3px 12px; border-radius: 20px; font-size: 0.85rem; font-weight: 800; }
+    .chip-q { background: #f1f5f9; color: #475569; }
+    .chip-a { background: #ddd6fe; color: #4c1d95; }
+    .stars { font-size: 0.95rem; font-weight: 800; color: #5b21b6; background: #ede9fe; padding: 3px 10px; border-radius: 20px; display: none; }
+
+    /* 내용이 길어도 위쪽이 잘리지 않도록 margin:auto로 가운데 맞춤 */
+    .body { margin: auto; padding: 14px 0; text-align: center; font-size: 1.4rem; font-weight: 700; line-height: 1.55; }
+    .back .body { font-size: 1.55rem; font-weight: 800; }
+    .src { min-height: 1.2em; text-align: center; font-size: 0.85rem; color: #64748b; white-space: normal; }
+
+    .tip { text-align: center; color: rgba(255,255,255,0.85); font-size: 0.9rem; margin: 4px 0 14px; word-break: keep-all; }
+
+    .controls { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 12px; }
+    .btn { padding: 18px 10px; border: none; border-radius: 12px; background: white; color: #5b21b6; font-family: inherit; font-size: 1.05rem; font-weight: 800; cursor: pointer; transition: 0.2s; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+    .btn:hover { background: #f1f5f9; transform: translateY(-2px); }
+    .btn:focus-visible { outline: 3px solid #fde68a; outline-offset: 2px; }
+
+    /* 데이터 검사 결과 화면 */
+    .problem-card { display: none; background: white; border-radius: 15px; padding: 28px; border-left: 6px solid #dc3545; box-shadow: 0 10px 30px rgba(0,0,0,0.25); color: #1e293b; }
+    .problem-card h2 { margin: 0 0 8px; font-size: 1.3rem; }
+    .problem-card .summary { margin: 0 0 16px; color: #55657d; line-height: 1.6; word-break: keep-all; }
+    .problem-list { list-style: none; margin: 0 0 8px; padding: 0; }
+    .problem-list li { display: flex; gap: 10px; padding: 10px 0; border-top: 1px solid #e0e7f1; line-height: 1.5; word-break: keep-all; }
+    .problem-list .tag { flex: none; min-width: 3.2rem; font-weight: 800; color: #dc3545; }
+    .problem-card .tips { margin: 12px 0 0; padding: 14px; background: #f3f6fa; border-radius: 10px; font-size: 0.92rem; line-height: 1.6; color: #2f3640; word-break: keep-all; }
+    .problem-card .tips ul { margin: 6px 0 0; padding-left: 20px; }
+    #partial-btn { width: 100%; padding: 16px; margin-top: 16px; border: none; border-radius: 10px; background: #6f42c1; color: white; font-weight: bold; font-size: 1.05rem; cursor: pointer; font-family: inherit; }
+    #partial-btn:focus-visible { outline: 3px solid #1e293b; outline-offset: 2px; }
+
+    @media (max-width: 600px) {
+        body { padding: 14px; }
+        .header h1 { font-size: 1.6rem; }
+        .side { padding: 16px 18px 14px; }
+        .body { font-size: 1.2rem; }
+        .back .body { font-size: 1.3rem; }
+        .controls { grid-template-columns: 1fr 1fr; }
+        .controls .btn-list { grid-column: 1 / -1; }
+        .btn { padding: 16px 10px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .card, #bar, .btn { transition: none; }
+    }
+</style>
+</head>
+<body>
+<div class="container">
+    <div id="problem-screen" class="problem-card" role="alert">
+        <h2 id="problem-title"></h2>
+        <p id="problem-summary" class="summary"></p>
+        <ul id="problem-list" class="problem-list"></ul>
+        <div id="problem-tips" class="tips"></div>
+        <button id="partial-btn" type="button"></button>
+    </div>
+
+    <div id="card-screen">
+        <div class="header">
+            <h1 id="page-title">플래시카드</h1>
+            <p class="sub" id="page-sub"></p>
+            <p class="count"><span id="current">1</span> / <span id="total">0</span></p>
+            <div class="progress"><div id="bar"></div></div>
+        </div>
+
+        <div class="stage">
+            <div class="card" id="flashcard" role="button" tabindex="0" aria-label="카드 뒤집기">
+                <div class="side front">
+                    <div class="meta"><span class="chip chip-q">질문</span><span class="stars" id="stars"></span></div>
+                    <div class="body" id="question"></div>
+                    <div class="src" id="source"></div>
+                </div>
+                <div class="side back">
+                    <div class="meta"><span class="chip chip-a">정답</span></div>
+                    <div class="body" id="answer"></div>
+                    <div class="src"></div>
+                </div>
+            </div>
+        </div>
+
+        <p class="tip">카드를 누르면 정답이 보여요. 화살표 키나 좌우로 밀어서 넘길 수 있어요.</p>
+
+        <div class="controls">
+            <button class="btn" type="button" onclick="prevCard()">이전</button>
+            <button class="btn" type="button" onclick="nextCard()">다음</button>
+            <button class="btn btn-list" type="button" onclick="location.href='index.html'">목록으로 돌아가기</button>
+        </div>
+    </div>
+</div>
+
+<!-- ① 오류 수집용: 반드시 맨 위(②, ③보다 앞)에 두세요. 수정하지 마세요. -->
+<script>
+    window.__dataErrors = [];
+    window.addEventListener('error', function (e) {
+        window.__dataErrors.push({ msg: e.message, line: e.lineno });
+    });
+</script>
+
+<!-- ② 강의 설정: 새 강의를 만들 때 번호와 제목만 고치세요. -->
+<script>
+    const LECTURE = { no: 11, title: "실업" };
+</script>
+
+<!-- ③ 카드 데이터: 노트북LM이 만든 const cards = [...]; 를 통째로 덮어쓰세요.
+     아래 2장은 작동 확인용 예시입니다. 덮어쓸 때 이 예시도 같이 지우세요.
+     카드마다 q(질문)와 a(정답)가 모두 있어야 합니다. -->
+<script>
+    const cards = [
+        {"q": "★★★ 만 15세 이상 인구 중 일할 능력과 의사를 모두 갖춘 집단을 부르는 명칭은? [교재 p.197, 워크북 p.121]",
+    "a": "경제활동인구 (취업자 + 실업자)"
+  },
+  {
+    "q": "★★★ 만 15세 이상 인구 중 일할 능력이나 의사가 없어 취업자도 실업자도 아닌 집단은? [교재 p.197, 워크북 p.121]",
+    "a": "비경제활동인구 (가사, 육아, 학생, 취준생, 연로자, 구직단념자 등)"
+  },
+  {
+    "q": "★★★ 실업률(unemployment rate)을 산출하는 정확한 계산 수식은? [교재 p.198, 워크북 p.122]",
+    "a": "(실업자 수 ÷ 경제활동인구 수) × 100(%)"
+  },
+  {
+    "q": "★★★ 고용률(employment rate)을 산출하는 정확한 계산 수식은? [교재 p.198, 워크북 p.122]",
+    "a": "(취업자 수 ÷ 만 15세 이상 인구 수) × 100(%)"
+  },
+  {
+    "q": "★★★ 경제활동참가율을 산출하는 정확한 계산 수식은? [교재 p.198, 워크북 p.122]",
+    "a": "(경제활동인구 수 ÷ 만 15세 이상 인구 수) × 100(%)"
+  },
+  {
+    "q": "★★★ 우리나라 경제활동인구 조사에서 '취업자'로 분류되는 3가지 기준은? [교재 p.197, 워크북 p.122]",
+    "a": "① 수입 목적 1시간 이상 일한 자, ② 주당 18시간 이상 일한 무급가족종사자, ③ 일시 휴직자"
+  },
+  {
+    "q": "★★★ 구직단념자(discouraged workers)의 정의 및 이들이 통계에 미치는 영향은? [교재 p.198, 워크북 p.122]",
+    "a": "일할 의사는 있으나 구직 포기로 비경제활동인구로 분류되어 공식 실업률을 낮추는(과소평가하는) 요인임"
+  },
+  {
+    "q": "★★★ 경기적 실업(cyclical unemployment)의 원인은 무엇인가? [교재 p.199, 워크북 p.122]",
+    "a": "경기 수축기(불황)의 총수요 부족으로 인한 기업의 생산 축소 및 해고"
+  },
+  {
+    "q": "★★★ 마찰적 실업(frictional unemployment)의 원인은 무엇인가? [교재 p.199, 워크북 p.122]",
+    "a": "노동자가 더 나은 일자리를 탐색하거나 이직하는 과정에서 발생하는 정보 불완전성 및 시간 소요"
+  },
+  {
+    "q": "★★★ 구조적 실업(structural unemployment)의 원인은 무엇인가? [교재 p.200, 워크북 p.122]",
+    "a": "기술 진보 및 산업구조 변화로 노동자의 숙련도와 기업이 요구하는 기술 간의 불일치(미스매치)"
+  },
+  {
+    "q": "★★★ 자연실업률(natural rate of unemployment)의 정의 및 구성 수식은? [교재 p.200, 워크북 p.122]",
+    "a": "경기적 실업이 0인 완전고용 상태의 실업률로, '마찰적 실업률 + 구조적 실업률'을 뜻함"
+  },
+  {
+    "q": "★★★ 기업의 노동수요 결정 기준인 노동의 한계생산가치(MVPL) 수식은? [교재 p.202, 워크북 p.123]",
+    "a": "MVPL = P(생산물 가격) × MPL(노동의 한계생산물)"
+  },
+  {
+    "q": "★★★ 이윤을 극대화하는 기업의 최적 노동 고용 조건은? [교재 p.204, 워크북 p.123]",
+    "a": "노동의 한계생산가치(MVPL) = 시장임금(W)"
+  },
+  {
+    "q": "★★★ 임금의 하방경직성(downward wage rigidity)이 노동시장에 가져오는 결과는? [교재 p.213, 워크북 p.124]",
+    "a": "임금이 균형 이하로 떨어지지 않아 노동의 초과공급(비자발적 실업)이 발생함"
+  },
+  {
+    "q": "★★★ 오쿤의 법칙(Okun's Law)이 나타내는 두 핵심 변수 간의 관계는? [교재 p.218, 워크북 p.125]",
+    "a": "실질 GDP(총생산 갭) 변동과 실업률 변동 간의 음(-)의 상관관계"
+  },
+  {
+    "q": "★★☆ 임금 상승 시 여가의 기회비용 변화와 노동공급의 관계는? [교재 p.207, 워크북 p.123]",
+    "a": "임금이 상승하면 여가의 기회비용(포기하는 임금)이 커지므로 여가를 줄이고 노동공급을 늘림"
+  },
+  {
+    "q": "★★☆ 효율임금가설(efficiency wage hypothesis)의 핵심 개념은? [교재 p.214, 워크북 p.124]",
+    "a": "기업이 생산성을 높이기 위해 시장 균형임금보다 높은 고임금을 자발적으로 지급하는 현상"
+  },
+  {
+    "q": "★★☆ 기업이 효율임금을 지급하는 3가지 주요 동기는? [교재 p.214, 워크북 p.124]",
+    "a": "① 노동자 태만(shirking) 방지, ② 이직률 감소(퇴사 방지), ③ 역선택 방지(우수 인재 유치)"
+  },
+  {
+    "q": "★★☆ 임금 하방경직성을 유발하는 비자발적 외부 요인 2가지는? [교재 p.214, 워크북 p.124]",
+    "a": "최저임금제도, 노동조합의 집단 협상력"
+  },
+  {
+    "q": "★★☆ 기업의 노동수요곡선을 오른쪽(수요 증가)으로 이동시키는 요인 3가지는? [교재 p.206, 워크북 p.130]",
+    "a": "생산물 가격(P) 상승, 기술진보 및 노동생산성(MPL) 향상, 자본량(K) 증가"
+  },
+  {
+    "q": "★★☆ 노동공급곡선을 오른쪽(공급 증가)으로 이동시키는 요인 3가지는? [교재 p.209, 워크북 p.125]",
+    "a": "인구 증가, 가전제품 보급으로 가사시간 단축, 여성의 경제활동 참여 욕구 상승"
+  },
+  {
+    "q": "★★☆ 마찰이 없는 완전경쟁 노동시장의 3대 핵심 가정은? [교재 p.212, 워크북 p.126]",
+    "a": "완전정보, 자유로운 고용과 해고, 임금의 신축적 조정"
+  },
+  {
+    "q": "★★☆ 총생산 갭(output gap)의 정의 및 구하는 공식은? [교재 p.218, 워크북 p.124]",
+    "a": "실제 총생산 - 잠재생산량"
+  },
+  {
+    "q": "★★☆ 양(+)의 총생산 갭(호황) 시 실제 실업률과 자연실업률의 관계는? [교재 p.218, 워크북 p.131]",
+    "a": "실제 실업률이 자연실업률보다 낮아짐 (경기적 실업 < 0)"
+  },
+  {
+    "q": "★★☆ 오쿤의 법칙에서 실업률 반응폭이 총생산 갭 변동보다 작은 이유 2가지는? [교재 p.219, 워크북 p.132]",
+    "a": "기업이 고용인원 외 노동시간(잔업 등)을 함께 조정하며, 불황기 구직단념자가 비경제활동인구로 빠지기 때문"
+  },
+  {
+    "q": "★★☆ 확장실업률로 불리는 고용보조지표 3의 분자 구성 요소는? [교재 p.221, 워크북 p.124]",
+    "a": "실업자 + 시간 관련 추가취업가능자 + 잠재경제활동인구"
+  },
+  {
+    "q": "★★☆ 숙련 노동자 및 고령 노동자 비중 증가가 자연실업률에 미치는 영향은? [교재 p.201, 워크북 p.122]",
+    "a": "이직률이 낮아 마찰적 실업을 줄이므로 자연실업률을 낮춤"
+  },
+  {
+    "q": "★★☆ 정부가 구조적 실업을 줄이기 위해 시행할 수 있는 대표적 정책은? [교재 p.200, 워크북 p.124]",
+    "a": "신산업 관련 직업능력개발 훈련 제공 및 노동시장의 유연성 제고"
+  },
+  {
+    "q": "★★☆ 정부가 마찰적 실업을 줄이기 위해 시행할 수 있는 대표적 정책은? [교재 p.200, 워크북 p.124]",
+    "a": "고용센터 및 직업정보망 구축을 통한 구직-구인 정보 제공 및 매칭 개선"
+  },
+  {
+    "q": "★★☆ 정부가 경기적 실업을 줄이기 위해 시행할 수 있는 대표적 정책은? [교재 p.200, 워크북 p.124]",
+    "a": "재정지출 확대 및 금리 인하 등 총수요 창출을 위한 거시경제정책"
+  },
+  {
+    "q": "★★☆ 불황 시 임금이 경직적인 경우(A)와 신축적인 경우(B)의 고용 감소폭 비교는? [교재 p.216, 워크북 p.130]",
+    "a": "경직적인 경우(A)가 신축적인 경우(B)보다 고용 감소폭(실업)이 훨씬 큼"
+  },
+  {
+    "q": "★★☆ 한계생산체감의 법칙에 의해 기업의 노동수요곡선(MVPL)이 띠는 모양은? [교재 p.202, 워크북 p.123]",
+    "a": "우하향하는 모양"
+  },
+  {
+    "q": "★★☆ 임금 상승 시 소득효과가 대체효과보다 더 클 때 나타나는 노동공급곡선의 모양은? [교재 p.208, 워크북 p.123]",
+    "a": "후방굴절 노동공급곡선 (임금 상승 시 노동시간 감소)"
+  },
+  {
+    "q": "★★☆ 시간 관련 추가취업가능자(불완전고용자)의 정의는? [교재 p.198, 워크북 p.122]",
+    "a": "주 36시간 미만 일하면서 추가 취업이나 수당 증가를 희망하고 가능한 자"
+  },
+  {
+    "q": "★★☆ 자연실업률이 결코 윤리적이거나 사회적으로 최적 상태가 아닌 이유는? [교재 p.220, 워크북 p.124]",
+    "a": "자원 미활용에 따른 잠재 생산력 손실과 인적자본 훼손 등 비효율성이 존재하기 때문"
+  },
+  {
+    "q": "★☆☆ 우리나라 노동가능인구의 법적 연령 기준은? [교재 p.197, 워크북 p.121]",
+    "a": "만 15세 이상 인구"
+  },
+  {
+    "q": "★☆☆ 취업 준비생과 진학 준비생은 어떤 인구 집단으로 분류되는가? [교재 p.198, 워크북 p.122]",
+    "a": "비경제활동인구"
+  },
+  {
+    "q": "★☆☆ 주당 18시간 이상 일하는 무급가족종사자는 어떤 인구 집단으로 분류되는가? [교재 p.198, 워크북 p.122]",
+    "a": "취업자"
+  },
+  {
+    "q": "★☆☆ 실업자와 취업자의 합으로 이루어지는 인구 지표는? [교재 p.198, 워크북 p.122]",
+    "a": "경제활동인구"
+  },
+  {
+    "q": "★☆☆ 노동의 한계생산물(MPL)의 정의는? [교재 p.202, 워크북 p.123]",
+    "a": "노동자 1명을 추가 고용할 때 늘어나는 총생산량의 증가분 (ΔQ / ΔL)"
+  },
+  {
+    "q": "★☆☆ 개인의 시간 배분 모형에서 선택하는 2가지 대상은? [교재 p.207, 워크북 p.123]",
+    "a": "여가(leisure)와 소득(노동을 통한 재화 소비)"
+  },
+  {
+    "q": "★☆☆ 마찰이 없는 노동시장에서 초과공급(실업)이 발생할 때 일어나는 조정은? [교재 p.210, 워크북 p.123]",
+    "a": "구직자 간 경쟁으로 임금이 균형임금 수준까지 하락함"
+  },
+  {
+    "q": "★☆☆ 직장 탐색(job search) 이론에서 탐색 비용을 증가시키는 요인은? [교재 p.212, 워크북 p.125]",
+    "a": "정보의 불완전성 및 일자리 정보 접근성 부족"
+  },
+  {
+    "q": "★☆☆ 최저임금제가 시장 균형임금보다 높게 설정될 때 발생하는 문제는? [교재 p.214, 워크북 p.124]",
+    "a": "노동 초과공급으로 인한 비자발적 실업 발생 및 미숙련 노동자 고용 감소"
+  },
+  {
+    "q": "★☆☆ 근로자의 태만(shirking)을 방지하기 위해 효율임금을 지급하는 기전은? [교재 p.215, 워크북 p.124]",
+    "a": "해고 시 포기해야 하는 기회비용(고임금)을 크게 만들어 정직하게 일하게 함"
+  },
+  {
+    "q": "★☆☆ 잠재생산량(Potential Output)의 정의는? [교재 p.217, 워크북 p.124]",
+    "a": "모든 생산요소를 정상 투입했을 때 물가상승 압력 없이 달성 가능한 최대 GDP"
+  },
+  {
+    "q": "★☆☆ 음(-)의 총생산 갭(불황) 시 실제 실업률과 자연실업률의 관계는? [교재 p.218, 워크북 p.131]",
+    "a": "실제 실업률이 자연실업률보다 높아짐 (경기적 실업 > 0)"
+  },
+  {
+    "q": "★☆☆ 체감 실업률을 파악하기 위해 통계청이 도입한 지표의 명칭은? [교재 p.221, 워크북 p.124]",
+    "a": "고용보조지표 (고용보조지표 1, 2, 3)"
+  },
+  {
+    "q": "★☆☆ 가전제품 보급이 노동시장에 미친 구체적 효과는? [교재 p.209, 워크북 p.125]",
+    "a": "가사 노동시간 단축으로 유급 노동의 기회비용이 감소하여 노동공급이 증가함"
+  },
+  {
+    "q": "★☆☆ 완전고용 상태에서도 결코 0이 되지 않는 실업의 유형 2가지는? [교재 p.200, 워크북 p.122]",
+    "a": "마찰적 실업, 구조적 실업"}
+    ];
+</script>
+
+<!-- ④ 프로그램 본체: 수정하지 마세요. -->
+<script>
+    var deck = [];
+    var cur = 0;
+    var swapTimer = null;
+
+    document.title = '제' + LECTURE.no + '강 - ' + LECTURE.title;
+    document.getElementById('page-title').textContent = '제' + LECTURE.no + '강 플래시카드';
+    document.getElementById('page-sub').textContent = LECTURE.title;
+
+    var cardEl = document.getElementById('flashcard');
+
+    function reduceMotion() {
+        return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    }
+
+    /* ---------- 데이터 검사 ---------- */
+    function validateCards(data) {
+        var errors = [];
+        var valid = [];
+
+        if (!Array.isArray(data) || data.length === 0) {
+            errors.push({ tag: '전체', text: 'cards가 비어 있거나 배열([ ])이 아닙니다.' });
+            return { errors: errors, valid: valid };
+        }
+
+        data.forEach(function (item, i) {
+            var tag = (i + 1) + '번 카드';
+            var problems = [];
+            if (!item || typeof item !== 'object') {
+                problems.push('카드가 { } 형식이 아닙니다.');
+            } else {
+                if (typeof item.q !== 'string' || !item.q.trim()) problems.push('q(질문)가 없거나 비어 있습니다.');
+                if (typeof item.a !== 'string' || !item.a.trim()) problems.push('a(정답)가 없거나 비어 있습니다.');
+            }
+            if (problems.length) {
+                problems.forEach(function (t) { errors.push({ tag: tag, text: t }); });
+            } else {
+                valid.push(item);
+            }
+        });
+
+        return { errors: errors, valid: valid };
+    }
+
+    function showProblemScreen(opts) {
+        document.getElementById('card-screen').style.display = 'none';
+        document.getElementById('problem-screen').style.display = 'block';
+        document.getElementById('problem-title').textContent = opts.title;
+        document.getElementById('problem-summary').textContent = opts.summary;
+
+        var list = document.getElementById('problem-list');
+        list.innerHTML = '';
+        opts.items.forEach(function (it) {
+            var li = document.createElement('li');
+            var tag = document.createElement('span');
+            tag.className = 'tag';
+            tag.textContent = it.tag;
+            var txt = document.createElement('span');
+            txt.textContent = it.text;
+            li.appendChild(tag);
+            li.appendChild(txt);
+            list.appendChild(li);
+        });
+
+        var tips = document.getElementById('problem-tips');
+        tips.innerHTML = '';
+        if (opts.tips && opts.tips.length) {
+            tips.appendChild(document.createTextNode('자주 생기는 원인'));
+            var ul = document.createElement('ul');
+            opts.tips.forEach(function (t) {
+                var li = document.createElement('li');
+                li.textContent = t;
+                ul.appendChild(li);
+            });
+            tips.appendChild(ul);
+            tips.style.display = 'block';
+        } else {
+            tips.style.display = 'none';
+        }
+
+        var btn = document.getElementById('partial-btn');
+        if (opts.buttonText) {
+            btn.textContent = opts.buttonText;
+            btn.style.display = 'block';
+            btn.onclick = opts.onButton;
+        } else {
+            btn.style.display = 'none';
+        }
+    }
+
+    function startDeck(list) {
+        deck = list;
+        cur = 0;
+        document.getElementById('problem-screen').style.display = 'none';
+        document.getElementById('card-screen').style.display = 'block';
+        render();
+    }
+
+    function init() {
+        // 데이터 문법 오류: ③ 블록이 아예 실행되지 못한 경우
+        if (typeof cards === 'undefined') {
+            var items = window.__dataErrors.map(function (er) {
+                return { tag: er.line ? ('약 ' + er.line + '줄') : '오류', text: er.msg };
+            });
+            if (!items.length) items.push({ tag: '오류', text: 'cards를 찾을 수 없습니다. const cards = [ ... ]; 형태가 맞는지 확인하세요.' });
+            showProblemScreen({
+                title: '⚠️ 카드 데이터를 읽지 못했어요',
+                summary: '데이터 부분에 문법 오류가 있어서 프로그램이 멈췄습니다. 아래 줄 근처를 확인하세요.',
+                items: items,
+                tips: [
+                    '문장 안에 큰따옴표(")가 들어 있음 → 작은따옴표(\')로 바꾸기',
+                    '카드와 카드 사이 쉼표(,) 빠짐, 또는 맨 끝의 ]; 가 지워짐',
+                    '문장 한가운데에서 줄이 바뀜 (한 문장은 한 줄로)',
+                    '붙여넣은 글에 // 가 포함되어 뒷부분이 주석 처리됨'
+                ]
+            });
+            return;
+        }
+
+        var result = validateCards(cards);
+
+        if (result.errors.length === 0) {
+            startDeck(result.valid);
+            return;
+        }
+
+        var total = Array.isArray(cards) ? cards.length : 0;
+        var badCount = total - result.valid.length;
+        showProblemScreen({
+            title: '⚠️ 고칠 곳이 ' + result.errors.length + '군데 있어요',
+            summary: badCount > 0
+                ? '전체 ' + total + '장 중 ' + badCount + '장에 문제가 있습니다. 데이터를 고치고 새로고침하세요.'
+                : '카드 데이터를 확인하고 새로고침하세요.',
+            items: result.errors,
+            tips: ['카드마다 q(질문)와 a(정답)가 모두 있어야 하고, 둘 다 글자(따옴표로 감싼 문장)여야 합니다'],
+            buttonText: result.valid.length > 0 ? '오류 없는 ' + result.valid.length + '장만 먼저 보기' : null,
+            onButton: function () { startDeck(result.valid); }
+        });
+    }
+
+    /* ---------- 카드 표시 ---------- */
+    // 질문 앞의 ★(중요도)와 끝의 [출처]를 따로 떼어 작은 표식으로 보여줍니다.
+    function parseQuestion(raw) {
+        var text = raw.trim();
+        var stars = '';
+        var src = '';
+        var m = text.match(/^([★☆]{1,5})\s*/);
+        if (m) { stars = m[1]; text = text.slice(m[0].length); }
+        var s = text.match(/\s*\[([^\]]{1,40})\]\s*$/);
+        if (s) { src = s[1]; text = text.slice(0, s.index); }
+        if (!text.trim()) { text = raw.trim(); stars = ''; src = ''; }
+        return { stars: stars, src: src, text: text };
+    }
+
+    function render() {
+        var c = deck[cur];
+        var p = parseQuestion(c.q);
+
+        document.getElementById('question').textContent = p.text;
+        document.getElementById('answer').textContent = c.a.trim();
+        document.getElementById('source').textContent = p.src ? '출처: ' + p.src : '';
+
+        var starsEl = document.getElementById('stars');
+        if (p.stars) {
+            var filled = (p.stars.match(/★/g) || []).length;
+            starsEl.textContent = p.stars;
+            starsEl.setAttribute('aria-label', '중요도 ' + p.stars.length + '개 중 ' + filled + '개');
+            starsEl.style.display = 'inline-block';
+        } else {
+            starsEl.style.display = 'none';
+        }
+
+        document.getElementById('current').textContent = cur + 1;
+        document.getElementById('total').textContent = deck.length;
+        document.getElementById('bar').style.width = ((cur + 1) / deck.length * 100) + '%';
+    }
+
+    function flip() { cardEl.classList.toggle('flipped'); }
+
+    function go(delta) {
+        cur = (cur + delta + deck.length) % deck.length;
+        clearTimeout(swapTimer);
+        if (cardEl.classList.contains('flipped') && !reduceMotion()) {
+            // 먼저 카드를 앞면으로 돌리고, 옆면이 되어 안 보일 때 내용을 바꿔서 다음 정답이 미리 비치지 않게 함
+            cardEl.classList.remove('flipped');
+            swapTimer = setTimeout(render, 300);
+        } else {
+            cardEl.classList.remove('flipped');
+            render();
+        }
+    }
+    function nextCard() { go(1); }
+    function prevCard() { go(-1); }
+
+    cardEl.addEventListener('click', flip);
+
+    document.addEventListener('keydown', function (e) {
+        if (document.getElementById('card-screen').style.display === 'none') return;
+        if (e.key === 'ArrowRight') { nextCard(); }
+        else if (e.key === 'ArrowLeft') { prevCard(); }
+        else if ((e.key === ' ' || e.key === 'Enter') && e.target.tagName !== 'BUTTON') { e.preventDefault(); flip(); }
+    });
+
+    // 스마트폰: 좌우로 밀어서 넘기기
+    var touchX = null, touchY = null;
+    cardEl.addEventListener('touchstart', function (e) {
+        touchX = e.touches[0].clientX;
+        touchY = e.touches[0].clientY;
+    }, { passive: true });
+    cardEl.addEventListener('touchend', function (e) {
+        if (touchX === null) return;
+        var dx = e.changedTouches[0].clientX - touchX;
+        var dy = e.changedTouches[0].clientY - touchY;
+        touchX = null;
+        if (Math.abs(dx) > 60 && Math.abs(dy) < 50) {
+            if (dx < 0) nextCard(); else prevCard();
+        }
+    }, { passive: true });
+
+    init();
+</script>
+</body>
+</html>

@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>경제학의 이해 퀴즈</title>
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" rel="stylesheet">
+<style>
+    :root {
+        --primary: #b45309;
+        --bg-gray: #f4f6f8;
+        --success: #28a745;
+        --danger: #dc3545;
+    }
+    body { font-family: 'Pretendard', sans-serif; background-color: var(--bg-gray); margin: 0; padding: 20px; display: flex; justify-content: center; min-height: 100vh; }
+    .container { width: 100%; max-width: 700px; }
+    .header { text-align: center; margin-bottom: 20px; }
+    .header h1 { font-size: 1.8rem; color: #14213d; font-weight: 800; margin-bottom: 10px; word-break: keep-all; }
+    .header p { color: #55657d; font-weight: bold; font-size: 1.1rem; margin: 0; }
+
+    .quiz-box { background: white; border-radius: 15px; padding: 30px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+    .q-type { display: inline-block; background: #e0e7f1; color: #14213d; padding: 4px 12px; border-radius: 20px; font-size: 0.85rem; margin-bottom: 15px; font-weight: 700; }
+    #question-text { font-weight: bold; font-size: 1.2rem; margin-bottom: 25px; word-break: keep-all; line-height: 1.4; color: #14213d; }
+
+    .option-btn { width: 100%; text-align: left; padding: 16px; margin: 10px 0; border: 1.5px solid #e0e7f1; border-radius: 10px; background: white; cursor: pointer; font-size: 1.05rem; transition: 0.2s; line-height: 1.4; color: #2f3640; font-weight: 500; font-family: inherit; }
+    .option-btn:hover { background: #fff7ed; border-color: var(--primary); }
+    .option-btn:focus-visible, .btn-next:focus-visible, .result-btn:focus-visible { outline: 3px solid #14213d; outline-offset: 2px; }
+    .option-btn.correct { background: #e6fffa; border-color: var(--success); color: var(--success); font-weight: bold; }
+    .option-btn.wrong { background: #fff5f5; border-color: var(--danger); color: var(--danger); opacity: 0.6; }
+
+    .btn-next { width: 100%; padding: 16px; border-radius: 10px; border: none; background: var(--primary); color: white; font-weight: bold; cursor: pointer; margin-top: 25px; display: none; font-size: 1.1rem; transition: 0.2s; font-family: inherit; }
+    .btn-next:hover { opacity: 0.9; transform: translateY(-2px); }
+
+    .hint-box, .exp-box { padding: 18px; border-radius: 10px; margin-top: 15px; display: none; line-height: 1.6; word-break: keep-all; font-size: 0.95rem; }
+    .hint-box { background: #fffbeb; border: 1px solid #fbd38d; color: #b45309; }
+    .exp-box { background: #f0fdf4; border: 1px solid #bbf7d0; color: #065f46; }
+
+    .result-card { background: white; border-radius: 20px; padding: 40px; text-align: center; display: none; box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
+    .result-btn { width: 100%; padding: 16px; margin: 10px 0; border: 1.5px solid #e0e7f1; border-radius: 10px; background: white; cursor: pointer; font-size: 1.05rem; font-weight: bold; transition: 0.2s; font-family: inherit; }
+    .result-btn:hover { background: #f3f6fa; }
+
+    /* 데이터 검사 결과 화면 */
+    .problem-card { display: none; background: white; border-radius: 15px; padding: 28px; border-left: 6px solid var(--danger); box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+    .problem-card h2 { margin: 0 0 8px; font-size: 1.3rem; color: #14213d; }
+    .problem-card .summary { margin: 0 0 16px; color: #55657d; line-height: 1.6; word-break: keep-all; }
+    .problem-list { list-style: none; margin: 0 0 8px; padding: 0; }
+    .problem-list li { display: flex; gap: 10px; padding: 10px 0; border-top: 1px solid #e0e7f1; line-height: 1.5; word-break: keep-all; }
+    .problem-list .tag { flex: none; min-width: 3.2rem; font-weight: 800; color: var(--danger); }
+    .problem-list .warn .tag { color: var(--primary); }
+    .problem-card .tips { margin: 12px 0 0; padding: 14px; background: #f3f6fa; border-radius: 10px; font-size: 0.92rem; line-height: 1.6; color: #2f3640; word-break: keep-all; }
+    .problem-card .tips ul { margin: 6px 0 0; padding-left: 20px; }
+    #partial-btn { width: 100%; padding: 16px; margin-top: 16px; border: none; border-radius: 10px; background: var(--primary); color: white; font-weight: bold; font-size: 1.05rem; cursor: pointer; font-family: inherit; }
+    #partial-btn:focus-visible { outline: 3px solid #14213d; outline-offset: 2px; }
+</style>
+</head>
+<body>
+<div class="container">
+    <div id="problem-screen" class="problem-card" role="alert">
+        <h2 id="problem-title"></h2>
+        <p id="problem-summary" class="summary"></p>
+        <ul id="problem-list" class="problem-list"></ul>
+        <div id="problem-tips" class="tips"></div>
+        <button id="partial-btn" type="button"></button>
+    </div>
+
+    <div id="quiz-screen">
+        <div class="header">
+            <h1 id="lecture-title"></h1>
+            <p id="progress-text"></p>
+        </div>
+        <div class="quiz-box">
+            <div id="question-type" class="q-type">개념확인</div>
+            <div id="question-text"></div>
+            <div id="options-container"></div>
+
+            <div id="hint-box" class="hint-box">💡 <b>힌트:</b> <span id="hint-text"></span></div>
+            <div id="exp-box" class="exp-box">✅ <b>정답 및 해설:</b> <span id="exp-text"></span></div>
+
+            <button id="next-btn" class="btn-next" type="button" onclick="nextQuestion()">다음 문제로</button>
+        </div>
+    </div>
+
+    <div id="result-screen" class="result-card">
+        <h2>🎊 학습을 마쳤습니다!</h2>
+        <p id="result-msg"></p>
+        <button class="result-btn" type="button" style="background:var(--primary); color:white; border:none;" onclick="location.reload()">🔄 처음부터 다시 풀기</button>
+        <button class="result-btn" type="button" onclick="location.href='index.html'">🏠 목록으로 돌아가기</button>
+    </div>
+</div>
+
+<!-- ① 오류 수집용: 반드시 맨 위(②, ③보다 앞)에 두세요. 수정하지 마세요. -->
+<script>
+    window.__dataErrors = [];
+    window.addEventListener('error', function (e) {
+        window.__dataErrors.push({ msg: e.message, line: e.lineno });
+    });
+</script>
+
+<!-- ② 강의 설정: 새 강의를 만들 때 번호와 제목만 고치세요. -->
+<script>
+    const LECTURE = { no: 8, title: "과점과 독점적 경쟁" };
+</script>
+
+<!-- ③ 퀴즈 데이터: 노트북LM이 만든 const quizData = [...]; 를 통째로 덮어쓰세요.
+     아래 1문항은 작동 확인용 예시입니다. 덮어쓸 때 이 예시도 같이 지우세요.
+     문제마다 type, q, o, a, h, e 가 모두 있어야 하고, a는 첫 번째 보기가 0입니다. -->
+<script>
+    const quizData = [
+        { 
+           "type":  "개념확인",
+    "q": "과점시장(oligopoly)의 가장 두드러진 고유한 특성으로 가장 적절한 것은? [교재 p.141, 워크북 p.88, 08강]",
+    "o": [
+      "무수히 많은 기업들이 완전히 동일한 동질적 상품을 공급한다.",
+      "소수 기업이 시장을 점유하며, 상대 기업의 반응을 고려해야 하는 전략적 상호의존성을 갖는다.",
+      "단 하나의 기업만 존재하여 가격을 완벽하게 통제한다.",
+      "진입장벽이 전혀 없어 장기적으로 기업 수가 무한히 증가한다."
+    ],
+    "a": 1,
+    "h": "소수 기업이 존재하여 한 기업의 가격/생산량 결정이 경쟁사의 이윤과 행동에 직접적인 영향을 미칩니다.",
+    "e": "정답은 ②입니다. 과점시장의 가장 두드러진 특성은 소수 기업 간의 '전략적 상호의존성(mutual interdependence)'입니다. 한 기업의 의사결정은 경쟁사의 반응에 따라 성과가 크게 달라집니다."
+  },
+  {
+    "type": "개념확인",
+    "q": "독점적 경쟁시장(monopolistic competition)의 핵심 특징에 대한 설명으로 옳은 것은? [교재 p.141-142, 워크북 p.88-89]",
+    "o": [
+      "소수의 기업이 시장을 지배하며 강력한 진입장벽이 존재한다.",
+      "다수의 기업이 차별화된 상품을 공급하며, 자유로운 진입/퇴출로 장기에는 정상이윤만 얻는다.",
+      "모든 기업이 동질적 상품을 판매하여 완전한 가격수용자로 행동한다.",
+      "단일 기업이 대체재가 없는 독점적 재화를 공급한다."
+    ],
+    "a": 1,
+    "h": "헤어숍, 카페, 세탁소처럼 수많은 가게가 저마다 약간씩 다른(차별화된) 서비스와 상품을 제공합니다.",
+    "e": "정답은 ②입니다. 독점적 경쟁시장은 다수의 기업이 품질, 디자인, 브랜드 등으로 차별화된 상품을 판매하여 약한 가격결정력(우하향 수요곡선)을 가지지만, 진입장벽이 낮아 장기적으로는 초과이윤이 소멸하고 정상이윤만 얻습니다."
+  },
+  {
+    "type": "개념확인",
+    "q": "게임이론(game theory)을 구성하는 3가지 핵심 요소로 옳게 짝지어진 것은? [교재 p.145, 워크북 p.89, 08강]",
+    "o": [
+      "가격, 수량, 이윤",
+      "참여자(player), 전략(strategy), 보수(payoff)",
+      "수요, 공급, 균형",
+      "규모의 경제, 범위의 경제, 수확증가"
+    ],
+    "a": 1,
+    "h": "게임에 참가하는 주체, 이들이 선택할 수 있는 행동 방식, 그 결과 얻게 되는 이득이나 형량이 3대 요소입니다.",
+    "e": "정답은 ②입니다. 게임이론은 의사결정 주체인 '참여자(player)', 각 참여자가 선택 가능한 행동 방식인 '전략(strategy)', 그리고 전략 조합에 따른 결과인 '보수(payoff)'의 3가지 핵심 요소로 구성됩니다."
+  },
+  {
+    "type": "개념확인",
+    "q": "게임이론에서 '지배전략(dominant strategy)'의 정확한 정의는 무엇인가? [교재 p.146, 워크북 p.91]",
+    "o": [
+      "상대방이 어떤 전략을 선택하든 상관없이 자신에게 항상 최선의 결과를 가져다주는 전략",
+      "두 플레이어가 합의를 통해 공동의 이익을 극대화하는 협력 전략",
+      "상대방이 배신할 때만 똑같이 배신으로 응징하는 전략",
+      "여러 전략을 일정한 확률에 따라 무작위로 섞어서 사용하는 전략"
+    ],
+    "a": 0,
+    "h": "상대방이 자백을 하든 부인을 하든, 나에게 유리한 선택이 하나로 고정되어 있는 전략입니다.",
+    "e": "정답은 ①입니다. 지배전략은 상대방이 어떤 행동이나 전략을 선택하더라도 자신에게 항상 가장 유리한(최선의) 결과를 가져다주는 전략을 뜻합니다. 죄수의 딜레마에서는 '자백'이 지배전략이 됩니다."
+  },
+  {
+    "type": "개념확인",
+    "q": "존 내시(John Nash)가 정립한 '내시균형(Nash equilibrium)'의 성격으로 가장 적절한 것은? [교재 p.152, 워크북 p.91]",
+    "o": [
+      "상대방의 전략이 주어진 상황에서 각 자가 최적 대응을 선택하여, 누구도 단독으로 전략을 바꿀 유인이 없는 상태",
+      "사회 전체의 잉여가 극대화되어 어느 누구의 후생도 해치지 않고 개선할 수 있는 파레토 최적 상태",
+      "카르텔의 담합 합의가 영원히 깨지지 않고 유지되는 독점적 상태",
+      "한 사람의 이득이 다른 사람의 손실과 정확히 일치하는 영합(zero-sum) 상태"
+    ],
+    "a": 0,
+    "h": "상대의 선택을 예측하고 나도 최선의 대응을 한 결과, 서로 자신의 선택을 바꿀 이유가 없는 일종의 균형 상태입니다.",
+    "e": "정답은 ①입니다. 내시균형은 각 경기자가 상대방의 전략을 주어진 것으로 보고 자신의 최적 전략을 선택했을 때, 모든 경기자가 그 결과에 만족하여 단독으로 전략을 변경할 유인이 없는 안정한 상태입니다."
+  },
+  {
+    "type": "내용이해",
+    "q": "과점시장에서 카르텔(cartel)을 형성하여 담합하더라도, 장기적으로 카르텔이 유지되기 어려운 근본적인 원인은? [교재 p.143, 워크북 p.94-95]",
+    "o": [
+      "정부의 반독점 규제가 완벽하게 작동하기 때문",
+      "개별 기업이 담합 약속을 어기고 비밀리에 생산을 늘리거나 가격을 내려 사익을 챙길 경제적 유인이 상존하기 때문",
+      "소비자들이 카르텔 제품을 불매운동하여 판매량이 0이 되기 때문",
+      "모든 과점 기업의 생산비용이 완벽히 동일하기 때문"
+    ],
+    "a": 1,
+    "h": "모두가 높은 가격을 지킬 때, 나 혼자 몰래 가격을 살짝 낮추면 엄청난 고객과 단기 이윤을 독차지할 수 있습니다.",
+    "e": "정답은 ②입니다. 카르텔의 본질적 불안정성은 '배신의 유인'에서 기인합니다. 모든 기업이 담합할 때 한 기업이 몰래 이탈(배신)하여 생산량을 늘리면 단기적으로 훨씬 더 큰 이익을 얻을 수 있으므로, 카르텔은 붕괴되기 쉽습니다."
+  },
+  {
+    "type": "개념확인",
+    "q": "과점기업이 생산량을 늘릴 때 작용하는 '산출효과'와 '가격효과'에 대한 설명으로 옳은 것은? [교재 p.143-144, 워크북 p.91, 08강]",
+    "o": [
+      "산출효과는 생산량 증가로 가격이 떨어져 이윤이 줄어드는 효과이다.",
+      "가격효과는 가격이 한계비용보다 높아 생산량을 늘릴 때 추가 이윤을 얻는 효과이다.",
+      "산출효과는 생산량을 늘리려는 동기가 되며, 가격효과는 가격 하락으로 이윤을 줄여 생산량 확대를 제약하는 요인이 된다.",
+      "기업 수가 많아질수록 가격효과가 점점 커진다."
+    ],
+    "a": 2,
+    "h": "가격이 한계비용보다 높으니 더 만들어 파는 이득(산출효과)과, 많이 풀려서 가격이 떨어지는 손실(가격효과)이 대립합니다.",
+    "e": "정답은 ③입니다. 산출효과(P > MC이므로 추가 생산 시 이윤 증가)는 생산을 늘리게 만들고, 가격효과(공급 증가로 인한 시장가격 하락)는 이윤을 줄여 생산 증가를 억제합니다. 과점기업은 두 효과가 균형을 이루는 점에서 생산량을 정합니다."
+  },
+  {
+    "type": "계산·적용",
+    "q": "시장에 3개의 과점기업이 존재하며 각각 시장의 1/3(약 33.3%)씩 점유하고 있다. A기업이 자체 생산량을 20% 늘릴 때, 시장 전체 공급량의 증가율은? [교재 p.144, 워크북 p.93-94]",
+    "o": [
+      "약 6.67%",
+      "약 20%",
+      "약 33.3%",
+      "약 60%"
+    ],
+    "a": 0,
+    "h": "시장 전체 공급 증가율 = A기업의 시장 점유율(1/3) × A기업의 생산량 증가율(20%)",
+    "e": "정답은 ①입니다. A기업이 시장의 1/3을 점유하므로 A기업의 생산량 20% 증가는 시장 전체 공급량을 (1/3) × 20% = 6.67%(약 6.7%) 증가시킵니다."
+  },
+  {
+    "type": "내용이해",
+    "q": "게임이론의 '죄수의 딜레마(prisoners' dilemma)' 모형이 전달하는 핵심적인 경제학적 시사점은? [교재 p.145-146, 워크북 p.94]",
+    "o": [
+      "사적 이기심에 바탕을 둔 개인의 합리적 선택이 언제나 사회 전체의 최적 결과(파레토 최적)를 가져온다.",
+      "각 참여자가 개인적 이익만을 추구한 합리적 선택을 내리더라도, 결과적으로는 집단 전체에 불리한 역설적 결과를 초래할 수 있다.",
+      "죄수들은 격리되어 심문받을 때 언제나 서로를 완벽하게 신뢰하여 부인을 선택한다.",
+      "정부의 개입이 없으면 과점 기업들은 완벽하게 협력하여 독점이윤을 나눈다."
+    ],
+    "a": 1,
+    "h": "둘 다 입을 다물면(부인) 1년형으로 끝나는데, 각자 사익을 챙기려 자백을 선택함으로써 둘 다 8년형을 받게 됩니다.",
+    "e": "정답은 ②입니다. 죄수의 딜레마는 각 경제주체가 사적 이익만을 고려하여 내린 개별적 최적 선택(지배전략인 자백)이, 집단 전체로 보았을 때는 불리하고 나쁜 결과(둘 다 8년형)를 야기하는 역설을 보여줍니다."
+  },
+  {
+    "type": "비교·분석",
+    "q": "단발성(1회성) 죄수의 딜레마 게임과 달리, 동일한 상대와 게임이 장기적으로 '반복(repeated game)' 진행될 때 나타나는 결과는? [교재 p.146, 08강]",
+    "o": [
+      "보복 위험과 장기적 이득 고려 때문에 배신 대신 협력(담합 유지)을 선택할 가능성이 커진다.",
+      "반복될수록 배신의 유인이 더 커져 즉시 게임이 파국에 이른다.",
+      "지배전략이 완벽히 소멸하여 참여자들이 무작위로 선택한다.",
+      "게임의 보수행렬이 매 회차마다 자동으로 변경된다."
+    ],
+    "a": 0,
+    "h": "다음 번에 상대방의 보복(응징)을 받게 되므로, 장기적 이득을 얻기 위해 서로 협력(부인)하게 됩니다.",
+    "e": "정답은 ①입니다. 1회성 게임에서는 배신(자백)이 지배전략이지만, 게임이 지속적으로 반복되면 상대방의 미래 보복 가능성을 의식하고 장기적 협력 이득을 고려하여 배신을 자제하고 협력(담합)을 유지할 수 있게 됩니다."
+  },
+  {
+    "type": "개념확인",
+    "q": "생산량이 2배로 증가할 때 총비용이 2배보다 적게 증가하여, 대량 생산할수록 평균비용이 하락하는 현상을 무엇이라 하는가? [교재 p.146-147, 워크북 p.92]",
+    "o": [
+      "규모의 경제 (economies of scale)",
+      "규모의 비경제 (diseconomies of scale)",
+      "범위의 경제 (economies of scope)",
+      "범위의 불경제 (diseconomies of scope)"
+    ],
+    "a": 0,
+    "h": "생산 규모(scale)를 키울수록 제품 단위당 평균비용이 낮아지는 현상입니다.",
+    "e": "정답은 ①입니다. 생산량이 증가할 때 총비용이 비례 이하로 증가하여 단위당 평균비용이 감소하는 현상을 '규모의 경제(economies of scale)'라고 합니다. 자연독점 형성의 주요 원인이 됩니다."
+  },
+  {
+    "type": "개념확인",
+    "q": "모든 생산요소 투입량을 동일한 비율(예: 2배)로 증가시켰을 때, 산출량이 그 비율보다 더 크게(예: 3배) 증가하는 생산의 기술적 특성은? [교재 p.147, 워크북 p.92]",
+    "o": [
+      "규모에 대한 수확불변",
+      "규모에 대한 수확증가 (수확체증)",
+      "규모에 대한 수확감소 (수확체증)",
+      "한계효용 체감"
+    ],
+    "a": 1,
+    "h": "투입한 비율보다 돌아오는 수확(산출량)의 비율이 더 커지는 현상입니다.",
+    "e": "정답은 ②입니다. 노동, 자본 등 모든 생산요소 투입을 동일 비율로 늘렸을 때 산출량이 그보다 더 큰 비율로 증가하는 기술적 특성을 '규모에 대한 수확증가(increasing returns to scale)'라고 합니다."
+  },
+  {
+    "type": "개념확인",
+    "q": "한 기업이 여러 상품을 결합하여 동시에 생산할 때, 각 상품을 별도의 기업이 따로 생산하는 것보다 총비용이 절감되는 현상은? [교재 p.148, 워크북 p.92]",
+    "o": [
+      "규모의 경제",
+      "규모의 비경제",
+      "범위의 경제 (economies of scope)",
+      "범위의 불경제"
+    ],
+    "a": 2,
+    "h": "단일 품목 대량생산이 아닌, 여러 품목(범위, scope)을 다각화하여 만들 때 비용이 절감되는 현상입니다.",
+    "e": "정답은 ③입니다. 한 기업이 여러 종류의 재화를 함께 결합 생산할 때 공통 설비, 지식 공유, 부산물 활용 등을 통해 총비용을 줄일 수 있는 현상을 '범위의 경제(economies of scope)'라고 합니다."
+  },
+  {
+    "type": "내용이해",
+    "q": "다음 중 범위의 경제(economies of scope)가 발생하는 주요 원인으로 옳지 않은 것은? [교재 p.148-149, 워크북 p.92, p.95-96]",
+    "o": [
+      "동일한 생산시설과 장비의 공동 활용",
+      "원재료 대량 구매에 따른 단가 하락",
+      "부산물의 효율적 재활용",
+      "기술·노하우 등 지식과 정보의 공유 및 거래비용 절감"
+    ],
+    "a": 1,
+    "h": "원재료 대량 구매로 단가를 낮추는 것은 단일 품목 생산량 확대에 따른 '규모의 경제' 원인입니다.",
+    "e": "정답은 ②입니다. 원재료 대량 구매에 따른 단가 하락은 '규모의 경제' 원인입니다. 범위의 경제 원인은 설비 공동 활용, 부산물 재활용, 지식·정보 공유, 수직적 통합에 따른 거래비용 절감 등입니다."
+  },
+  {
+    "type": "내용이해",
+    "q": "냉장고 제조 공정(다량의 먼지 발생)과 반도체 생산 공정(초정밀 청정 필요)을 한 공장에서 진행할 때, 공정 간 간섭으로 불량률이 높아져 총비용이 증가하는 현상을 가장 잘 설명하는 개념은? [교재 p.149, 워크북 p.93]",
+    "o": [
+      "규모의 경제",
+      "규모의 비경제",
+      "범위의 경제",
+      "범위의 불경제 (diseconomies of scope)"
+    ],
+    "a": 3,
+    "h": "여러 제품을 한곳에서 함께 만들었더니 상충관계나 간섭이 생겨 오히려 비용이 더 드는 현상입니다.",
+    "e": "정답은 ④입니다. 한 기업이 여러 상품을 결합 생산할 때 공정 간 상충관계, 간섭, 경영 복잡성 증가 등으로 개별 생산할 때보다 총비용이 오히려 늘어나는 현상을 '범위의 불경제'라고 합니다."
+  },
+  {
+    "type": "계산·적용",
+    "q": "어떤 시장에 A기업(점유율 50%), B기업(30%), C기업(20%)만 존재한다. 각 기업 점유율(%) 제곱의 합으로 구하는 허핀달-허쉬만 지수(HHI)는 얼마인가? [교재 p.149-150, 강의록 p.13]",
+    "o": [
+      "1,000",
+      "1,800",
+      "3,800",
+      "10,000"
+    ],
+    "a": 2,
+    "h": "HHI = 50² + 30² + 20² = 2,500 + 900 + 400",
+    "e": "정답은 ③입니다. HHI는 시장 내 각 기업의 점유율 백분율 수치를 제곱하여 합산합니다. 50² + 30² + 20² = 2,500 + 900 + 400 = 3,800입니다."
+  },
+  {
+    "type": "계산·적용",
+    "q": "특정 시장에서 가장 규모가 큰 상위 3개 기업의 시장점유율이 각각 50%, 20%, 5%이다. 상위기업 집중률 CR3 의 값은 얼마인가? [교재 p.150, 강의록 p.14]",
+    "o": [
+      "25%",
+      "75%",
+      "80%",
+      "100%"
+    ],
+    "a": 1,
+    "h": "CR3 = 상위 1, 2, 3위 기업의 점유율 단순 합계 (50% + 20% + 5%)",
+    "e": "정답은 ②입니다. 상위기업 집중률 CRk는 가장 점유율이 높은 k개 기업의 점유율을 합산한 값입니다. CR3 = 50% + 20% + 5% = 75%입니다."
+  },
+  {
+    "type": "개념확인",
+    "q": "허핀달-허쉬만 지수(HHI)의 수치 해석 기준으로 가장 적절한 것은? [교재 p.150, 강의록 p.13]",
+    "o": [
+      "HHI가 0이면 완전 독점시장이다.",
+      "HHI가 1,000 미만이면 경쟁적 시장, 1,800을 초과하면 매우 집중된 시장이다.",
+      "HHI의 이론상 최고 수치는 1,000점이다.",
+      "HHI가 높을수록 시장 내 기업 간 가격 경쟁이 치열해진다."
+    ],
+    "a": 1,
+    "h": "1,000 미만은 경쟁적, 1,000~1,800은 다소 집중, 1,800 초과는 높은 시장집중도를 의미합니다. (독점은 10,000)",
+    "e": "정답은 ②입니다. HHI 지수는 1,000 미만일 때 경쟁적 시장, 1,000~1,800은 다소 집중된 시장, 1,800을 초과하면 매우 집중도가 높은 과점/독점적 시장으로 해석합니다."
+  },
+  {
+    "type": "내용이해",
+    "q": "불완전경쟁시장에서 시장집중도가 높을 때 나타날 수 있는 긍정적인 사회후생 효과로 옳게 짝지어진 것은? [교재 p.150, 워크북 p.96-97]",
+    "o": [
+      "가격이 한계비용 수준으로 하락, 사중손실 소멸",
+      "규모의 경제를 통한 생산 효율성 증대, 대규모 R&D 투자를 통한 기술혁신 촉진",
+      "소비자 잉여의 극대화, 진입장벽의 완전한 소멸",
+      "완전경쟁 수준으로의 거래량 폭증, 정부 조세 수입 증가"
+    ],
+    "a": 1,
+    "h": "대기업이 대량생산으로 비용을 낮추고, 자금력을 바탕으로 연구개발(R&D)에 투자하여 기술을 혁신시킬 수 있습니다.",
+    "e": "정답은 ②입니다. 시장집중도가 높으면 사중손실이라는 비효율도 생기지만, 강한 규모의 경제로 생산비용을 줄이거나 대규모 R&D 투자를 통해 기술혁신을 촉진하는 긍정적 효과도 발생할 수 있습니다."
+  },
+  {
+    "type": "비교·분석",
+    "q": "독점적 경쟁기업이 직면하는 수요곡선과 완전경쟁기업이 직면하는 수요곡선의 비교로 옳은 것은? [교재 p.141, 08강]",
+    "o": [
+      "완전경쟁기업은 우하향하는 수요곡선, 독점적 경쟁기업은 수평인 수요곡선에 직면한다.",
+      "완전경쟁기업은 시장가격에서 완벽히 수평인 수요곡선, 독점적 경쟁기업은 상품 차별화로 인해 우하향하는 수요곡선에 직면한다.",
+      "두 기업 모두 완벽하게 수직인 수요곡선에 직면한다.",
+      "독점적 경쟁기업의 수요곡선이 순수 독점기업의 수요곡선보다 훨씬 더 가파르고 비탄력적이다."
+    ],
+    "a": 1,
+    "h": "완전경쟁기업은 가격수용자(수평 수요선), 독점적 경쟁기업은 자기 상품에 대한 독점력으로 우하향 수요선에 직면합니다.",
+    "e": "정답은 ②입니다. 완전경쟁기업은 가격수용자이므로 수평의 수요곡선에 직면하지만, 독점적 경쟁기업은 차별화된 상품을 공급하므로 우하향하는 수요곡선(가격설정자 지위)에 직면합니다."
+  },
+  {
+    "type": "내용이해",
+    "q": "독점적 경쟁기업이 단기적으로 초과이윤을 얻더라도, 장기적으로 초과이윤이 0(정상이윤)으로 수렴하게 되는 원인은? [교재 p.142, 워크북 p.89]",
+    "o": [
+      "정부의 강력한 가격 통제 규제 때문",
+      "시장 진입장벽이 낮아 신규 기업들이 진입하여 기존 기업의 수요를 분산시키기 때문",
+      "소비자들이 차별화된 상품 구매를 포기하기 때문",
+      "기업 간 카르텔이 형성되어 생산량을 강제로 줄이기 때문"
+    ],
+    "a": 1,
+    "h": "단기 초과이윤을 보고 새로운 카페나 헤어숍이 계속 들어오면, 기존 가게의 손님(수요)이 줄어듭니다.",
+    "e": "정답은 ②입니다. 독점적 경쟁시장은 진입과 퇴출이 자유롭기 때문에 단기에 초과이윤이 발생하면 신규 기업이 진입합니다. 이로 인해 기존 기업의 수요곡선이 좌측으로 이동하여 장기에는 초과이윤이 0이 됩니다."
+  },
+  {
+    "type": "개념확인",
+    "q": "과점시장 중에서도 특별히 단 2개의 기업만 시장에 존재하는 형태를 가리키는 용어는? [교재 p.140, 워크북 p.90, 08강]",
+    "o": [
+      "복점 (duopoly)",
+      "단독점 (pure monopoly)",
+      "다점 (polypoly)",
+      "자연독점 (natural monopoly)"
+    ],
+    "a": 0,
+    "h": "두 기업 간의 상호작용과 전략적 게임이 가장 극명하게 나타나는 시장구조입니다.",
+    "e": "정답은 ①입니다. 과점시장 중에서 특별히 시장에 오직 2개의 기업만 존재하여 경쟁하는 경우를 '복점(duopoly)'이라고 부릅니다."
+  },
+  {
+    "type": "내용이해",
+    "q": "애덤 스미스(Adam Smith)가 『국부론』에서 지목한 '규모에 대한 수확증가'의 근본적인 발생 원인은? [교재 p.147, 워크북 p.95]",
+    "o": [
+      "정부의 수입 관세 부과",
+      "작업 과정에서의 분업(division of labor)과 특화",
+      "어업 자원의 남획과 고갈",
+      "기업의 관료화 및 의사소통 장애"
+    ],
+    "a": 1,
+    "h": "핀 공장 사례처럼 생산 과정을 여러 단계로 나누어 각자 잘하는 일에 전념하는 방식입니다.",
+    "e": "정답은 ②입니다. 애덤 스미스는 생산 규모가 확대될 때 나타나는 수확증가(생산성 향상)의 주요 원인으로 작업 과정에서의 분업과 특화를 제시했습니다."
+  },
+  {
+    "type": "개념확인",
+    "q": "앨프리드 마셜(Alfred Marshall)이 과도한 규모 확대에 따른 수확감소(규모의 비경제)의 대표적 사례로 제시한 산업은? [교재 p.148, 워크북 p.89]",
+    "o": [
+      "항공기 제조업",
+      "이동통신업",
+      "어업 (어획 확대에 따른 수산자원 고갈)",
+      "스마트폰 제조업"
+    ],
+    "a": 2,
+    "h": "자연 자원이 한정되어 있어 어선과 어부를 무작정 늘리면 개별 어선당 잡는 고기 양이 줄어드는 산업입니다.",
+    "e": "정답은 ③입니다. 마셜은 어업의 경우 조업 규모가 과도하게 확대되면 수산자원 고갈로 인해 투입 대비 산출 증가율이 떨어지는 수확감소 현상이 나타난다고 설명했습니다."
+  },
+  {
+    "type": "개념확인",
+    "q": "1944년 『게임이론과 경제 행태』를 저술하여 게임이론을 경제학의 본격적 분석 도구로 발전시킨 학자들은? [교재 p.151]",
+    "o": [
+      "존 폰 노이만 & 오스카 모르겐슈테른",
+      "애덤 스미스 & 앨프리드 마셜",
+      "존 내시 & 아서 피구",
+      "로널드 코스 & 개릿 하딘"
+    ],
+    "a": 0,
+    "h": "천재 수학자 노이만과 경제학자 모르겐슈테른의 공저입니다.",
+    "e": "정답은 ①입니다. 존 폰 노이만(John von Neumann)과 오스카 모르겐슈테른(Oskar Morgenstern)은 1944년 공저를 발간하여 게임이론의 학문적 기틀을 마련했습니다."
+  },
+  {
+    "type": "개념확인",
+    "q": "1994년 노벨경제학상을 수상하고, 비협력 게임에서 각 참가자가 최적 대응을 택해 균형을 이루는 개념을 정립한 학자는? [교재 p.151-152]",
+    "o": [
+      "존 포브스 내시 (John Forbes Nash)",
+      "존 메이너드 케인스",
+      "밀턴 프리드먼",
+      "버논 스미스"
+    ],
+    "a": 0,
+    "h": "영화 <뷰티풀 마인드>의 실제 주인공이기도 한 수학자 겸 경제학자입니다.",
+    "e": "정답은 ①입니다. 존 내시(John Nash)는 상대방의 전략을 고려한 최적 대응으로서의 '내시균형' 개념을 정립하여 1994년 노벨경제학상을 수상했습니다."
+  },
+  {
+    "type": "비교·분석",
+    "q": "게임이론에서 승자의 이득과 패자의 손실 합이 0인 적대적 게임과, 무역처럼 당사자 모두가 이득을 보는 게임의 명칭은? [교재 p.151]",
+    "o": [
+      "영합게임(zero-sum game)과 양합게임(positive-sum game)",
+      "양합게임과 음합게임(negative-sum game)",
+      "내시게임과 지배전략게임",
+      "협력게임과 비협력게임"
+    ],
+    "a": 0,
+    "h": "포커나 홀짝처럼 한쪽 이득이 다른 쪽 손실인 게임은 영(zero)합, 무역처럼 모두 이기면 양(positive)합 게임입니다.",
+    "e": "정답은 ①입니다. 참가자 이득과 손실의 합이 0이 되는 게임은 영합게임(zero-sum game), 전체 파이가 커져 모두가 유리해질 수 있는 게임은 양합게임(positive-sum game)입니다."
+  },
+  {
+    "type": "내용이해",
+    "q": "과점시장에서 기업의 수가 지속적으로 증가하여 매우 많아질 때 시장의 귀착 상태로 가장 적절한 것은? [교재 p.144, 08강]",
+    "o": [
+      "개별 기업의 가격효과가 소멸하여 완전경쟁시장에 가까워진다.",
+      "카르텔의 담합이 완벽하게 강화되어 독점시장이 된다.",
+      "모든 기업의 산출효과가 0이 되어 생산이 정지된다.",
+      "범위의 경제가 극대화되어 모든 기업이 통합된다."
+    ],
+    "a": 0,
+    "h": "기업 수가 많아지면 한 기업이 공급을 늘려도 시장가격에 영향을 거의 주지 못하므로 가격수용자가 됩니다.",
+    "e": "정답은 ①입니다. 기업 수가 많아질수록 개별 기업의 생산량 변화가 시장가격에 미치는 영향(가격효과)이 미미해져, 시장은 점차 완전경쟁시장의 상태에 가깝게 수렴합니다."
+  },
+  {
+    "type": "개념확인",
+    "q": "우리나라에서 과도한 시장집중, 카르텔 담합, 시장지배적 지위 남용을 규제하기 위해 시행 중인 법률은? [교재 p.150, 워크북 p.98, 08강]",
+    "o": [
+      "독점규제 및 공정거래에 관한 법률 (공정거래법)",
+      "자본시장과 금융투자업에 관한 법률",
+      "소비자기본법",
+      "최저임금법"
+    ],
+    "a": 0,
+    "h": "공정한 경쟁 환경을 조성하고 과점/독점의 폐해를 막기 위한 반독점 대표 법률입니다.",
+    "e": "정답은 ①입니다. 우리나라에서는 반독점법으로서 '독점규제 및 공정거래에 관한 법률(공정거래법)'을 통해 시장지배적 지위 남용과 부당한 공동행위(담합)를 규제합니다."
+  },
+  {
+    "type": "내용이해",
+    "q": "석유수출국기구(OPEC)와 같은 카르텔의 생산량 감산 합의가 잘 지켜지지 않는 이유를 게임이론 측면에서 설명한 것으로 가장 적절한 것은? [교재 p.143, 워크북 p.94-95, 08강]",
+    "o": [
+      "상대국이 감산 합의를 지킬 때 자국만 은밀히 생산량을 늘리면 더 큰 단기 이득을 얻는 '배신의 유인'이 존재하기 때문",
+      "원유 수요가 가격에 대해 너무 탄력적이어서 가격을 올릴 수 없기 때문",
+      "회원국 간에 화폐 단위가 서로 달라 결제가 불가능하기 때문",
+      "감산 합의를 지키면 원유 수입국의 한계비용이 하락하기 때문"
+    ],
+    "a": 0,
+    "h": "남들이 약속대로 석유를 적게 뽑아 가격이 올랐을 때, 나 혼자 몰래 석유를 많이 팔면 막대한 사익을 얻습니다.",
+    "e": "정답은 ①입니다. 카르텔 참여국은 모두가 감산할 때 자국만 비밀리에 생산량을 늘려 판매하면 단기적으로 더 큰 이윤을 얻는 구조(죄수의 딜레마)에 직면하므로, 감산 약속이 지속되기 어렵습니다."
+        }
+    ];
+</script>
+
+<!-- ④ 프로그램 본체: 수정하지 마세요. -->
+<script>
+    var questions = [];
+    var curIdx = 0;
+    var wrongCount = 0;
+
+    document.title = '경제학의 이해 퀴즈 [제' + LECTURE.no + '강]';
+    document.getElementById('lecture-title').textContent = '제' + LECTURE.no + '강: ' + LECTURE.title;
+
+    /* ---------- 데이터 검사 ---------- */
+    function validateQuizData(data) {
+        var errors = [];
+        var warnings = [];
+        var valid = [];
+
+        if (!Array.isArray(data) || data.length === 0) {
+            errors.push({ tag: '전체', text: 'quizData가 비어 있거나 배열([ ])이 아닙니다.' });
+            return { errors: errors, warnings: warnings, valid: valid };
+        }
+
+        data.forEach(function (item, i) {
+            var tag = 'Q' + (i + 1);
+            var problems = [];
+
+            if (!item || typeof item !== 'object') {
+                problems.push('문제가 { } 형식이 아닙니다.');
+            } else {
+                if (typeof item.q !== 'string' || !item.q.trim()) {
+                    problems.push('q(질문)가 없거나 비어 있습니다.');
+                }
+
+                var oOk = Array.isArray(item.o);
+                if (!oOk) {
+                    problems.push('o(보기)가 배열([ ])이 아닙니다.');
+                } else {
+                    if (item.o.length < 2) {
+                        problems.push('보기가 ' + item.o.length + '개뿐입니다. 2개 이상 필요합니다.');
+                    }
+                    var bad = item.o.some(function (x) { return typeof x !== 'string' || !x.trim(); });
+                    if (bad) {
+                        problems.push('보기 중에 비어 있거나 글자가 아닌 항목이 있습니다.');
+                    } else {
+                        var uniq = {};
+                        item.o.forEach(function (x) { uniq[x.trim()] = true; });
+                        if (Object.keys(uniq).length !== item.o.length) {
+                            problems.push('똑같은 보기가 2개 이상 있습니다.');
+                        }
+                    }
+                }
+
+                if (typeof item.a === 'string') {
+                    problems.push('a(정답 번호)가 따옴표로 감싸져 있습니다("' + item.a + '"). 따옴표 없는 숫자로 바꾸세요.');
+                } else if (!Number.isInteger(item.a)) {
+                    problems.push('a(정답 번호)가 없거나 숫자가 아닙니다.');
+                } else if (oOk && (item.a < 0 || item.a >= item.o.length)) {
+                    if (item.a === item.o.length) {
+                        problems.push('a가 ' + item.a + '입니다. 번호는 0부터 세므로 보기가 ' + item.o.length + '개면 0~' + (item.o.length - 1) + ' 중 하나여야 합니다. 1부터 센 것 같아요(' + item.a + ' → ' + (item.a - 1) + ').');
+                    } else {
+                        problems.push('a가 ' + item.a + '로 보기 범위(0~' + (item.o.length - 1) + ')를 벗어났습니다.');
+                    }
+                }
+
+                if (typeof item.h !== 'string' || !item.h.trim()) {
+                    problems.push('h(힌트)가 없거나 비어 있습니다.');
+                }
+                if (typeof item.e !== 'string' || !item.e.trim()) {
+                    problems.push('e(해설)가 없거나 비어 있습니다.');
+                }
+            }
+
+            if (problems.length) {
+                problems.forEach(function (t) { errors.push({ tag: tag, text: t }); });
+            } else {
+                valid.push(item);
+            }
+        });
+
+        
+
+        return { errors: errors, warnings: warnings, valid: valid };
+    }
+
+    /* ---------- 검사 결과 화면 ---------- */
+    function showProblemScreen(opts) {
+        document.getElementById('quiz-screen').style.display = 'none';
+        document.getElementById('problem-screen').style.display = 'block';
+        document.getElementById('problem-title').textContent = opts.title;
+        document.getElementById('problem-summary').textContent = opts.summary;
+
+        var list = document.getElementById('problem-list');
+        list.innerHTML = '';
+        opts.items.forEach(function (it) {
+            var li = document.createElement('li');
+            if (it.warn) li.className = 'warn';
+            var tag = document.createElement('span');
+            tag.className = 'tag';
+            tag.textContent = it.tag;
+            var txt = document.createElement('span');
+            txt.textContent = it.text;
+            li.appendChild(tag);
+            li.appendChild(txt);
+            list.appendChild(li);
+        });
+
+        var tips = document.getElementById('problem-tips');
+        tips.innerHTML = '';
+        if (opts.tips && opts.tips.length) {
+            tips.appendChild(document.createTextNode('자주 생기는 원인'));
+            var ul = document.createElement('ul');
+            opts.tips.forEach(function (t) {
+                var li = document.createElement('li');
+                li.textContent = t;
+                ul.appendChild(li);
+            });
+            tips.appendChild(ul);
+            tips.style.display = 'block';
+        } else {
+            tips.style.display = 'none';
+        }
+
+        var btn = document.getElementById('partial-btn');
+        if (opts.buttonText) {
+            btn.textContent = opts.buttonText;
+            btn.style.display = 'block';
+            btn.onclick = opts.onButton;
+        } else {
+            btn.style.display = 'none';
+        }
+    }
+
+    function startQuiz(list) {
+        questions = list;
+        curIdx = 0;
+        document.getElementById('problem-screen').style.display = 'none';
+        document.getElementById('quiz-screen').style.display = 'block';
+        loadQuestion();
+    }
+
+    function init() {
+        // 데이터 문법 오류: ③ 블록이 아예 실행되지 못한 경우
+        if (typeof quizData === 'undefined') {
+            var items = window.__dataErrors.map(function (er) {
+                return { tag: er.line ? ('약 ' + er.line + '줄') : '오류', text: er.msg };
+            });
+            if (!items.length) items.push({ tag: '오류', text: 'quizData를 찾을 수 없습니다. const quizData = [ ... ]; 형태가 맞는지 확인하세요.' });
+            showProblemScreen({
+                title: '⚠️ 퀴즈 데이터를 읽지 못했어요',
+                summary: '데이터 부분에 문법 오류가 있어서 프로그램이 멈췄습니다. 아래 줄 근처를 확인하세요.',
+                items: items,
+                tips: [
+                    '문장 안에 큰따옴표(")가 들어 있음 → 작은따옴표(\')로 바꾸기',
+                    '문제와 문제 사이 쉼표(,) 빠짐, 또는 맨 끝의 ]; 가 지워짐',
+                    '문장 한가운데에서 줄이 바뀜 (한 문장은 한 줄로)',
+                    '붙여넣은 글에 // 가 포함되어 뒷부분이 주석 처리됨'
+                ]
+            });
+            return;
+        }
+
+        var result = validateQuizData(quizData);
+
+        if (result.errors.length === 0 && result.warnings.length === 0) {
+            startQuiz(result.valid);
+            return;
+        }
+
+        var items = result.errors.map(function (er) { return { tag: er.tag, text: er.text }; })
+            .concat(result.warnings.map(function (w) { return { tag: w.tag, text: w.text, warn: true }; }));
+
+        var badCount = (Array.isArray(quizData) ? quizData.length : 0) - result.valid.length;
+        var hasErrors = result.errors.length > 0;
+
+        showProblemScreen({
+            title: hasErrors ? '⚠️ 고칠 곳이 ' + result.errors.length + '군데 있어요' : '확인해 볼 곳이 있어요',
+            summary: !hasErrors
+                ? '오류는 아니지만 한 번 확인해 보세요.'
+                : (badCount > 0
+                    ? '전체 ' + quizData.length + '문제 중 ' + badCount + '문제에 문제가 있습니다. 데이터를 고치고 새로고침하세요.'
+                    : '퀴즈 데이터를 확인하고 새로고침하세요.'),
+            items: items,
+            tips: hasErrors ? [
+                '정답 번호 a는 따옴표 없는 숫자이고, 첫 번째 보기가 0입니다',
+                '문제마다 type, q, o, a, h, e 가 모두 있어야 합니다'
+            ] : null,
+            buttonText: result.valid.length > 0
+                ? (hasErrors ? '오류 없는 ' + result.valid.length + '문제만 먼저 풀기' : '그대로 시작하기')
+                : null,
+            onButton: function () { startQuiz(result.valid); }
+        });
+    }
+
+    /* ---------- 퀴즈 진행 ---------- */
+    function loadQuestion() {
+        wrongCount = 0;
+        var q = questions[curIdx];
+
+        document.getElementById('progress-text').textContent = (curIdx + 1) + ' / ' + questions.length;
+        document.getElementById('question-type').textContent = q.type || '일반문제';
+        document.getElementById('question-text').textContent = 'Q' + (curIdx + 1) + '. ' + q.q;
+
+        var container = document.getElementById('options-container');
+        container.innerHTML = '';
+        q.o.forEach(function (opt, idx) {
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'option-btn';
+            btn.textContent = opt;
+            btn.onclick = function () { checkAnswer(idx, btn); };
+            container.appendChild(btn);
+        });
+
+        document.getElementById('hint-box').style.display = 'none';
+        document.getElementById('exp-box').style.display = 'none';
+        document.getElementById('next-btn').style.display = 'none';
+    }
+
+    function checkAnswer(idx, btn) {
+        var q = questions[curIdx];
+        var allBtns = document.querySelectorAll('.option-btn');
+
+        if (idx === q.a) {
+            btn.classList.add('correct');
+            allBtns.forEach(function (b) { b.style.pointerEvents = 'none'; });
+            showExplanation();
+        } else {
+            wrongCount++;
+            btn.classList.add('wrong');
+            btn.style.pointerEvents = 'none';
+
+            if (wrongCount === 1) {
+                document.getElementById('hint-text').textContent = q.h;
+                document.getElementById('hint-box').style.display = 'block';
+            } else {
+                allBtns[q.a].classList.add('correct');
+                allBtns.forEach(function (b) { b.style.pointerEvents = 'none'; });
+                showExplanation();
+            }
+        }
+    }
+
+    function showExplanation() {
+        var q = questions[curIdx];
+        document.getElementById('exp-text').textContent = q.e;
+        document.getElementById('exp-box').style.display = 'block';
+        document.getElementById('next-btn').style.display = 'block';
+    }
+
+    function nextQuestion() {
+        curIdx++;
+        if (curIdx < questions.length) {
+            loadQuestion();
+        } else {
+            document.getElementById('quiz-screen').style.display = 'none';
+            document.getElementById('result-screen').style.display = 'block';
+            document.getElementById('result-msg').textContent = '모든 학습을 완료하셨습니다. 진짜 수고 많이 하셨습니다, 학우님! A+ 당근 🥕';
+        }
+    }
+
+    init();
+</script>
+</body>
+</html>

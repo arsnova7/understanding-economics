@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>경제학의 이해 퀴즈</title>
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" rel="stylesheet">
+<style>
+    :root {
+        --primary: #b45309;
+        --bg-gray: #f4f6f8;
+        --success: #28a745;
+        --danger: #dc3545;
+    }
+    body { font-family: 'Pretendard', sans-serif; background-color: var(--bg-gray); margin: 0; padding: 20px; display: flex; justify-content: center; min-height: 100vh; }
+    .container { width: 100%; max-width: 700px; }
+    .header { text-align: center; margin-bottom: 20px; }
+    .header h1 { font-size: 1.8rem; color: #14213d; font-weight: 800; margin-bottom: 10px; word-break: keep-all; }
+    .header p { color: #55657d; font-weight: bold; font-size: 1.1rem; margin: 0; }
+
+    .quiz-box { background: white; border-radius: 15px; padding: 30px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+    .q-type { display: inline-block; background: #e0e7f1; color: #14213d; padding: 4px 12px; border-radius: 20px; font-size: 0.85rem; margin-bottom: 15px; font-weight: 700; }
+    #question-text { font-weight: bold; font-size: 1.2rem; margin-bottom: 25px; word-break: keep-all; line-height: 1.4; color: #14213d; }
+
+    .option-btn { width: 100%; text-align: left; padding: 16px; margin: 10px 0; border: 1.5px solid #e0e7f1; border-radius: 10px; background: white; cursor: pointer; font-size: 1.05rem; transition: 0.2s; line-height: 1.4; color: #2f3640; font-weight: 500; font-family: inherit; }
+    .option-btn:hover { background: #fff7ed; border-color: var(--primary); }
+    .option-btn:focus-visible, .btn-next:focus-visible, .result-btn:focus-visible { outline: 3px solid #14213d; outline-offset: 2px; }
+    .option-btn.correct { background: #e6fffa; border-color: var(--success); color: var(--success); font-weight: bold; }
+    .option-btn.wrong { background: #fff5f5; border-color: var(--danger); color: var(--danger); opacity: 0.6; }
+
+    .btn-next { width: 100%; padding: 16px; border-radius: 10px; border: none; background: var(--primary); color: white; font-weight: bold; cursor: pointer; margin-top: 25px; display: none; font-size: 1.1rem; transition: 0.2s; font-family: inherit; }
+    .btn-next:hover { opacity: 0.9; transform: translateY(-2px); }
+
+    .hint-box, .exp-box { padding: 18px; border-radius: 10px; margin-top: 15px; display: none; line-height: 1.6; word-break: keep-all; font-size: 0.95rem; }
+    .hint-box { background: #fffbeb; border: 1px solid #fbd38d; color: #b45309; }
+    .exp-box { background: #f0fdf4; border: 1px solid #bbf7d0; color: #065f46; }
+
+    .result-card { background: white; border-radius: 20px; padding: 40px; text-align: center; display: none; box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
+    .result-btn { width: 100%; padding: 16px; margin: 10px 0; border: 1.5px solid #e0e7f1; border-radius: 10px; background: white; cursor: pointer; font-size: 1.05rem; font-weight: bold; transition: 0.2s; font-family: inherit; }
+    .result-btn:hover { background: #f3f6fa; }
+
+    /* 데이터 검사 결과 화면 */
+    .problem-card { display: none; background: white; border-radius: 15px; padding: 28px; border-left: 6px solid var(--danger); box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+    .problem-card h2 { margin: 0 0 8px; font-size: 1.3rem; color: #14213d; }
+    .problem-card .summary { margin: 0 0 16px; color: #55657d; line-height: 1.6; word-break: keep-all; }
+    .problem-list { list-style: none; margin: 0 0 8px; padding: 0; }
+    .problem-list li { display: flex; gap: 10px; padding: 10px 0; border-top: 1px solid #e0e7f1; line-height: 1.5; word-break: keep-all; }
+    .problem-list .tag { flex: none; min-width: 3.2rem; font-weight: 800; color: var(--danger); }
+    .problem-list .warn .tag { color: var(--primary); }
+    .problem-card .tips { margin: 12px 0 0; padding: 14px; background: #f3f6fa; border-radius: 10px; font-size: 0.92rem; line-height: 1.6; color: #2f3640; word-break: keep-all; }
+    .problem-card .tips ul { margin: 6px 0 0; padding-left: 20px; }
+    #partial-btn { width: 100%; padding: 16px; margin-top: 16px; border: none; border-radius: 10px; background: var(--primary); color: white; font-weight: bold; font-size: 1.05rem; cursor: pointer; font-family: inherit; }
+    #partial-btn:focus-visible { outline: 3px solid #14213d; outline-offset: 2px; }
+</style>
+</head>
+<body>
+<div class="container">
+    <div id="problem-screen" class="problem-card" role="alert">
+        <h2 id="problem-title"></h2>
+        <p id="problem-summary" class="summary"></p>
+        <ul id="problem-list" class="problem-list"></ul>
+        <div id="problem-tips" class="tips"></div>
+        <button id="partial-btn" type="button"></button>
+    </div>
+
+    <div id="quiz-screen">
+        <div class="header">
+            <h1 id="lecture-title"></h1>
+            <p id="progress-text"></p>
+        </div>
+        <div class="quiz-box">
+            <div id="question-type" class="q-type">개념확인</div>
+            <div id="question-text"></div>
+            <div id="options-container"></div>
+
+            <div id="hint-box" class="hint-box">💡 <b>힌트:</b> <span id="hint-text"></span></div>
+            <div id="exp-box" class="exp-box">✅ <b>정답 및 해설:</b> <span id="exp-text"></span></div>
+
+            <button id="next-btn" class="btn-next" type="button" onclick="nextQuestion()">다음 문제로</button>
+        </div>
+    </div>
+
+    <div id="result-screen" class="result-card">
+        <h2>🎊 학습을 마쳤습니다!</h2>
+        <p id="result-msg"></p>
+        <button class="result-btn" type="button" style="background:var(--primary); color:white; border:none;" onclick="location.reload()">🔄 처음부터 다시 풀기</button>
+        <button class="result-btn" type="button" onclick="location.href='index.html'">🏠 목록으로 돌아가기</button>
+    </div>
+</div>
+
+<!-- ① 오류 수집용: 반드시 맨 위(②, ③보다 앞)에 두세요. 수정하지 마세요. -->
+<script>
+    window.__dataErrors = [];
+    window.addEventListener('error', function (e) {
+        window.__dataErrors.push({ msg: e.message, line: e.lineno });
+    });
+</script>
+
+<!-- ② 강의 설정: 새 강의를 만들 때 번호와 제목만 고치세요. -->
+<script>
+    const LECTURE = { no: 14, title: "국제무역" };
+</script>
+
+<!-- ③ 퀴즈 데이터: 노트북LM이 만든 const quizData = [...]; 를 통째로 덮어쓰세요.
+     아래 1문항은 작동 확인용 예시입니다. 덮어쓸 때 이 예시도 같이 지우세요.
+     문제마다 type, q, o, a, h, e 가 모두 있어야 하고, a는 첫 번째 보기가 0입니다. -->
+<script>
+    const quizData = [
+        {
+            "type": "개념확인",
+    "q": "리카도 모형과 비교우위론의 핵심 원리에 대한 설명으로 가장 적절한 것은? [교재 p.278, 워크북 p.163, 14강]",
+    "o": [
+      "모든 재화 생산에서 절대우위를 가진 국가는 무역을 해도 이득을 얻을 수 없다.",
+      "한 국가가 어떤 재화를 생산하는 기회비용이 다른 국가보다 낮을 때 해당 재화에 비교우위가 존재한다.",
+      "각국은 무역 시 기회비용이 가장 높은 재화 생산에 특화해야 한다.",
+      "국제무역은 생산기술이 완벽히 동일할 때만 발생한다."
+    ],
+    "a": 1,
+    "h": "비교우위는 절대적 생산성의 높고 낮음이 아니라, 상대적 기회비용의 차이에 따라 결정됩니다.",
+    "e": "정답은 ②입니다. 비교우위론의 핵심은 상대적 기회비용이 더 작은 재화 생산에 특화하고 이를 교환함으로써 무역 참여국 모두의 후생이 증대된다는 것입니다. 절대우위가 없더라도 기회비용 차이가 존재하면 무역 이득이 발생합니다."
+  },
+  {
+    "type": "개념확인",
+    "q": "헥셔-올린의 요소부존이론(factor endowment theory)에 대한 설명으로 올바른 것은? [교재 p.278-279, 워크북 p.163-164, 14강]",
+    "o": [
+      "각 국가는 상대적으로 희소한 생산요소를 집약적으로 사용하는 상품을 수출한다.",
+      "자본이 풍부한 국가는 자본가격이 저렴하므로 자본집약적 상품에 비교우위를 가져 이를 수출한다.",
+      "노동이 풍부한 국가는 자본집약적 상품을 수출하고 노동집약적 상품을 수입한다.",
+      "국가 간 무역 패턴은 생산요소 보유량과 아무런 관계가 없다."
+    ],
+    "a": 1,
+    "h": "요소부존이론은 상대적으로 풍부한 생산요소의 가격이 저렴하므로 해당 요소를 집약적으로 쓰는 상품에 비교우위가 생긴다고 봅니다.",
+    "e": "정답은 ②입니다. 헥셔-올린 모형에 따르면 자본이 상대적으로 풍부한 국가는 자본가격(이자율)이 저렴하므로 자본집약적 상품을 수출하고, 노동집약적 상품을 수입하는 무역 패턴을 보입니다."
+  },
+  {
+    "type": "개념확인",
+    "q": "레온티에프의 역설(Leontief's paradox)의 실증분석 내용과 경제학적 의의는? [교재 p.279, 워크북 p.164, 14강]",
+    "o": [
+      "자본이 풍부한 미국이 자본집약재를 수출하고 노동집약재를 수입함을 증명하여 요소부존이론을 완벽히 지지했다.",
+      "자본이 풍부한 미국이 오히려 노동집약적 상품을 수출하고 자본집약적 상품을 수입함을 발견하여 요소부존이론과 상충되었다.",
+      "미국이 모든 재화에서 비교열위에 있음을 밝혀냈다.",
+      "무역을 통해 소비자와 생산자 모두가 손실을 입는 현상을 증명했다."
+    ],
+    "a": 1,
+    "h": "1947년 레온티에프가 미국의 투입산출표를 분석하여 자본풍부국인 미국이 노동집약재를 수출함을 발견한 '역설'입니다.",
+    "e": "정답은 ②입니다. 레온티에프의 역설은 자본 풍부국인 미국이 요소부존이론의 예측과 달리 자본집약재를 수입하고 노동집약재를 수출하는 실증적 분석 결과를 얻은 데서 유래했습니다."
+  },
+  {
+    "type": "개념확인",
+    "q": "버논(R. Vernon)의 제품생애주기이론(product life-cycle theory)에서 제품 개발 초기 단계와 대량생산 단계의 무역패턴 비교로 옳은 것은? [교재 p.280, 워크북 p.164, 14강]",
+    "o": [
+      "초기 단계: 선진국이 기술우위로 수출 / 대량생산 단계: 저임금국이 생산하여 선진국으로 역수출",
+      "초기 단계: 저임금국이 대량생산 / 대량생산 단계: 선진국이 독점 수입",
+      "초기 단계와 대량생산 단계 모두 생산 위치와 수출국이 고정됨",
+      "초기 단계에는 자본집약적 공정이 쓰이고, 대량생산 단계에는 기술우위 공정이 쓰임"
+    ],
+    "a": 0,
+    "h": "초기에는 기술우위를 지닌 선진국의 숙련 노동자가 만든 제품을 수출하고, 표준화 후에는 저임금국에서 기계 대량생산 후 역수출합니다.",
+    "e": "정답은 ①입니다. 제품생애주기이론에 따르면 제품 초기에는 높은 기술수준과 숙련 노동을 보유한 선진국이 수출하지만, 기술확산 후 대량생산 단계에서는 생산비용이 낮은 저임금국이 생산하여 선진국으로 수출하게 됩니다."
+  },
+  {
+    "type": "개념확인",
+    "q": "선진국 간에 동일한 산업 분류 속 재화를 서로 수출하고 수입하는 '산업내무역이론'을 가능하게 하는 가장 중요한 요인은? [교재 p.280-281, 워크북 p.164, 14강]",
+    "o": [
+      "생산요소 부존량의 극심한 격차",
+      "상품차별화 (제품 특성과 용도의 다양성)",
+      "정부의 관세 부과 정책",
+      "생산기술의 비공개성"
+    ],
+    "a": 1,
+    "h": "같은 자동차 산업이라도 소형차, 대형차, 특수목적차 등 제품 특성과 용도가 다양하게 차별화되어 교역이 일어납니다.",
+    "e": "정답은 ②입니다. 산업내무역이 발생하는 주요 원인은 '상품차별화'입니다. 동일한 산업 분류에 속하더라도 소비자 취향이나 특수 용도에 따라 제품이 차별화되어 선진국 상호 간 수출입이 활발히 일어납니다."
+  },
+  {
+    "type": "내용이해",
+    "q": "수입품의 국제가격이 국내 균형가격보다 낮은 상태(Pw < PD)에서 자유무역(수입)이 이루어질 때 후생 변화로 옳은 것은? [교재 p.281-283, 워크북 p.164, 14강]",
+    "o": [
+      "국내가격 하락 → 소비자 잉여 감소, 생산자 잉여 증가, 총잉여 감소",
+      "국내가격 하락 → 소비자 잉여 증가, 생산자 잉여 감소, 총잉여 증가",
+      "국내가격 상승 → 소비자 잉여 증가, 생산자 잉여 감소, 총잉여 감소",
+      "국내가격 하락 → 소비자 잉여와 생산자 잉여 모두 증가"
+    ],
+    "a": 1,
+    "h": "국내가격이 국제가격 수준으로 떨어지므로 소비자는 이득(소비자잉여 증가), 국내 생산자는 손실(생산자잉여 감소)을 보지만 총잉여는 증가합니다.",
+    "e": "정답은 ②입니다. 수입 시 국내가격이 하락하여 소비자는 더 싼 가격에 더 많이 구매(소비자 잉여 증가)하고, 생산자는 잉여가 감소합니다. 그러나 소비자 잉여 증가분이 생산자 잉여 감소분보다 커서 사회 전체의 총잉여는 증가합니다."
+  },
+  {
+    "type": "내용이해",
+    "q": "수출품의 국제가격이 국내 균형가격보다 높은 상태(Pw > PD)에서 자유무역(수출)이 이루어질 때 후생 변화로 옳은 것은? [교재 p.283-285, 워크북 p.164, 14강]",
+    "o": [
+      "국내가격 상승 → 소비자 잉여 감소, 생산자 잉여 증가, 총잉여 증가",
+      "국내가격 상승 → 소비자 잉여 증가, 생산자 잉여 감소, 총잉여 증가",
+      "국내가격 하락 → 소비자 잉여 감소, 생산자 잉여 증가, 총잉여 감소",
+      "국내가격 상승 → 소비자 잉여와 생산자 잉여 모두 증가하여 파레토 개선 달성"
+    ],
+    "a": 0,
+    "h": "국내가격이 상승하므로 생산자는 이득(생산자잉여 증가), 소비자는 높은 가격으로 손해(소비자잉여 감소)를 보며 총잉여는 증가합니다.",
+    "e": "정답은 ①입니다. 수출 시 국내가격이 상승하여 국내 생산자는 이윤 증가(생산자 잉여 증가)를 누리지만 소비자는 손해(소비자 잉여 감소)를 봅니다. 단, 생산자 잉여 증가분이 소비자 잉여 감소분보다 커서 총잉여는 증가합니다."
+  },
+  {
+    "type": "비교·분석",
+    "q": "자유무역에 따른 승자와 패자의 발생 구조에 대한 설명으로 가장 적절한 것은? [교재 p.284-285, 워크북 p.164-165, 14강]",
+    "o": [
+      "수출국에서는 소비자가 승자가 되고 생산자가 패자가 된다.",
+      "수입국에서는 생산자가 승자가 되고 소비자가 패자가 된다.",
+      "수출 시에는 국내 생산자가 승자, 수입 시에는 국내 소비자가 승자가 되며 사회 전체의 이득이 손실보다 크다.",
+      "자유무역은 모든 사회 구성원에게 항상 완벽하게 동등한 이득을 제공한다."
+    ],
+    "a": 2,
+    "h": "수출 시 국내 생산자가 이득을 보고, 수입 시 국내 소비자가 이득을 보지만 그 반대편 경제주체는 손실을 입습니다.",
+    "e": "정답은 ③입니다. 자유무역은 전체 총잉여를 늘리지만 모든 주체에게 균등한 이득을 주지 않습니다. 수출 시에는 생산자가 승자(소비자가 패자), 수입 시에는 소비자가 승자(생산자가 패자)가 됩니다."
+  },
+  {
+    "type": "개념확인",
+    "q": "다음 중 국가들이 자유무역 대신 보호무역정책을 채택하는 4가지 주요 근거에 해당하지 않는 것은? [교재 p.286-287, 워크북 p.165, 14강]",
+    "o": [
+      "단기적 피해 최소화 및 실업 방지 (산업 간 노동 이동의 어려움)",
+      "경제 안보 및 필수 재화의 안정적 수급 보장",
+      "유치산업 보호를 통한 전략적 비교우위 창출",
+      "국내 소비자 잉여의 극대화 및 시중 물가의 대폭 하락 도모"
+    ],
+    "a": 3,
+    "h": "소비자 잉여 극대화와 물가 하락은 보호무역이 아닌 자유무역(수입)의 결과이자 근거입니다.",
+    "e": "정답은 ④입니다. 보호무역정책의 4대 근거는 ① 단기적 실업 피해 최소화, ② 경제 안보, ③ 유치산업 보호, ④ 외국의 보호무역정책에 대한 대응입니다. 물가 안정과 소비자 잉여 증대는 자유무역의 근거입니다."
+  },
+  {
+    "type": "개념확인",
+    "q": "보호무역 근거 중 '유치산업 보호론(infant industry argument)'의 개념으로 옳은 것은? [교재 p.286-287, 워크북 p.165, 14강]",
+    "o": [
+      "발전 초기 단계에 있는 자국 산업을 일정 기간 국제경쟁으로부터 일시 보호하여 장기적 비교우위를 육성하려는 전략",
+      "유아용품 관련 산업에만 한정하여 관세를 영구히 면제해 주는 정책",
+      "경쟁력이 사라진 사일산업(쇠퇴산업)을 정부가 끝까지 유지시키는 정책",
+      "외국의 유치산업 수입을 전면 차단하여 외화 유출을 막는 정책"
+    ],
+    "a": 0,
+    "h": "성장 가능성이 높으나 현재는 경쟁력이 약한 신생 산업을 일시적으로 보호하여 세계적 경쟁력을 갖추게 하는 전략입니다.",
+    "e": "정답은 ⓪입니다. 유치산업 보호론은 발전 초기 단계의 유치산업(infant industry)을 국제경쟁으로부터 일시 보호하여 성장시킨 후 세계 시장에서 경쟁력을 확보하도록 만드는 전략적 무역정책입니다."
+  },
+  {
+    "type": "내용이해",
+    "q": "수입품에 단위당 T만큼의 관세(tariff)가 부과될 때 국내 시장에서 나타나는 변화로 옳은 것은? [교재 p.287-288, 워크북 p.165, 14강]",
+    "o": [
+      "수입품 국내가격 하락, 국내 생산량 증가, 수입량 증가",
+      "수입품 국내가격 상승(PT = Pw + T), 국내 생산량 증가, 국내 수요량 감소, 수입량 감소",
+      "수입품 국내가격 상승, 국내 생산량 감소, 수입량 증가",
+      "수입품 국내가격 불변, 정부 관세수입 0"
+    ],
+    "a": 1,
+    "h": "관세 부과 시 국내판매가격이 국제가격+관세로 상승하여 국내 생산은 늘고 소비자의 수요는 줄어 수입량이 감소합니다.",
+    "e": "정답은 ②입니다. 관세가 부과되면 수입품의 국내가격이 PT = Pw + T로 상승합니다. 이로 인해 국내 생산량은 증가하고 국내 수요량은 감소하여 최종 수입량(수요량 - 생산량)은 감소합니다."
+  },
+  {
+    "type": "내용이해",
+    "q": "관세 부과 후 경제주체별 잉여 변화 및 사회 전체의 후생 변화에 대한 설명으로 옳은 것은? [교재 p.288-289, 워크북 p.165, 14강]",
+    "o": [
+      "소비자 잉여 감소, 생산자 잉여 증가, 정부 관세수입 발생, 총잉여 감소(사중손실 발생)",
+      "소비자 잉여 증가, 생산자 잉여 감소, 정부 관세수입 발생, 총잉여 증가",
+      "소비자 잉여 감소, 생산자 잉여 감소, 정부 관세수입 0, 사중손실 없음",
+      "관세 부과는 사회 전체의 총잉여를 자유무역보다 더 크게 만든다."
+    ],
+    "a": 0,
+    "h": "가격 상승으로 소비자는 손실, 국내 생산자는 이득, 정부는 관세수입을 얻지만 자원배분 왜곡으로 사중손실이 발생합니다.",
+    "e": "정답은 ①입니다. 관세 부과 시 소비자 잉여는 감소하고 생산자 잉여와 정부 관세수입은 증가합니다. 하지만 소비자 잉여의 감소분이 두 이득의 합보다 크기 때문에 사회 전체적으로 사중손실(순손실)이 발생합니다."
+  },
+  {
+    "type": "개념확인",
+    "q": "관세나 수입할당제와 같은 보호무역정책이 초래하는 '사중손실(deadweight loss)'의 근본적인 원인 2가지는? [교재 p.289, 워크북 p.166, 14강]",
+    "o": [
+      "가격 상승으로 인한 일부 소비자의 구매 포기 + 높은 생산비용을 가진 비효율적 국내 생산자의 진입",
+      "외화 유출 발생 + 정부 관세 수입의 전액 소멸",
+      "국제가격의 하락 + 해외 수입업자의 부도",
+      "지불준비금 인하 + 중앙은행의 통화 증발"
+    ],
+    "a": 0,
+    "h": "원래 사면 이득이었을 소비자의 구매 포기 손실과, 해외보다 비싸게 만드는 불필요한 생산 비용 낭비가 합쳐진 손실입니다.",
+    "e": "정답은 ①입니다. 관세로 인한 사중손실은 ① 저렴한 가격에 재화를 구매할 수 있었던 소비자의 소비 포기로 인한 잉여 손실과, ② 국제가격보다 높은 비용으로 생산하는 비효율적 국내 생산자의 진입에 따른 자원 낭비 때문에 발생합니다."
+  },
+  {
+    "type": "개념확인",
+    "q": "정부가 수입량을 법으로 직접 정하여 제한하는 대표적인 비관세장벽 수단은? [교재 p.289-290, 워크북 p.165-166, 14강]",
+    "o": [
+      "수입할당제 (import quota)",
+      "종량관세제 (specific tariff)",
+      "수출보조금제 (export subsidy)",
+      "최저가격제 (price floor)"
+    ],
+    "a": 0,
+    "h": "정부가 수입 수량을 구체적인 수량으로 직접 제한하는 제도입니다.",
+    "e": "정답은 ①입니다. 수입할당제(import quota)는 정부가 수입할 수 있는 재화의 물량을 법으로 한도를 정하여 수입을 제한하는 대표적인 비관세장벽입니다."
+  },
+  {
+    "type": "비교·분석",
+    "q": "관세(tariff)와 수입할당제(import quota)의 차이점에 대한 설명으로 가장 올바른 것은? [교재 p.290, 워크북 p.165-166, 14강]",
+    "o": [
+      "관세는 사중손실을 발생시키지만, 수입할당제는 사중손실을 발생시키지 않는다.",
+      "관세로 인한 가격상승분은 정부의 세수로 귀속되지만, 수입할당제로 인한 가격상승 이득은 수입허가를 받은 업자의 지대(초과이윤)로 귀속된다.",
+      "관세는 국내 생산자를 보호하지만, 수입할당제는 국내 생산자에게 피해를 준다.",
+      "관세는 소비자 잉여를 감소시키지만, 수입할당제는 소비자 잉여를 증가시킨다."
+    ],
+    "a": 1,
+    "h": "두 정책 모두 국내가격을 올리고 사중손실을 내지만, 가격 차액이 세수(관세)가 되느냐 수입업자의 지대(수입할당)가 되느냐가 다릅니다.",
+    "e": "정답은 ②입니다. 관세와 수입할당제 모두 국내가격 상승, 수입량 감소, 소비자 손실, 생산자 이득, 사중손실 발생의 효과를 내지만, 가격 차액의 귀속처가 관세는 '정부 관세수입', 수입할당제는 '수입업자의 지대(초과이윤)'라는 차이가 있습니다."
+  },
+  {
+    "type": "내용이해",
+    "q": "수입할당제 시행 시 발생하는 '지대추구 행위(rent-seeking behavior)'와 관련된 비효율성으로 옳은 것은? [교재 p.290, 워크북 p.166, 14강]",
+    "o": [
+      "기업들이 수입허가권을 얻기 위해 로비, 뇌물, 정치적 영향력 행사 등 비생산적 활동에 자원을 낭비하는 현상",
+      "수입업자들이 소비자들에게 상품을 무상으로 나누어 주는 현상",
+      "정부가 수입할당 수수료를 과도하게 거두어 가계 소득이 폭증하는 현상",
+      "외국 생산자들이 자발적으로 수출 가격을 인하하는 현상"
+    ],
+    "a": 0,
+    "h": "수입할당으로 발생하는 막대한 수입업자 지대를 따내기 위해 로비나 비생산적 경쟁에 자원을 쓰는 비효율입니다.",
+    "e": "정답은 ①입니다. 수입할당제에서는 수입허가를 획득하면 인위적 가격 상승으로 큰 지대(초과이윤)를 얻게 되므로, 기업들이 이를 차지하려고 로비, 뇌물 등 비생산적인 지대추구 활동에 자원을 쏟아부어 추가적 사회적 비용을 초래합니다."
+  },
+  {
+    "type": "개념확인",
+    "q": "정부가 자국 기업의 국제 경쟁력을 인위적으로 높여 수출을 증진시키거나 국내 수입경쟁산업을 보호하기 위해 지급하는 재정적 지원책은? [교재 p.290-291, 워크북 p.166, 14강]",
+    "o": [
+      "보조금 (subsidies)",
+      "반덤핑관세 (anti-dumping duty)",
+      "긴급수입제한조치 (safeguards)",
+      "상계관세 (countervailing duty)"
+    ],
+    "a": 0,
+    "h": "생산비용을 낮추어 주거나 가격 경쟁력을 높여주는 정부의 재정 지원으로 대표적인 비관세장벽에 해당합니다.",
+    "e": "정답은 ①입니다. 정부가 수출기업에 보조금/조세감면을 주거나 수입경쟁산업(예: EU, 미국의 농가 보조금)에 보조금을 지급하는 것은 인위적으로 생산비용을 낮추어 무역을 왜곡하는 비관세장벽의 한 형태입니다."
+  },
+  {
+    "type": "개념확인",
+    "q": "다음 중 관세 이외의 방법으로 수입을 제한하는 '비관세장벽(NTBs)'의 4가지 형태에 포함되지 않는 것은? [교재 p.291, 워크북 p.166, 14강]",
+    "o": [
+      "기술규제와 안전·환경 표준 강화",
+      "복잡한 통관 절차와 행정적 장벽",
+      "수입품에 대한 종율관세 부과 및 세수 징수",
+      "위생 및 검역 조치(SPS)의 엄격한 적용"
+    ],
+    "a": 2,
+    "h": "수입품에 세금을 부과하여 세수를 걷는 관세는 직접적인 '관세장벽'입니다.",
+    "e": "정답은 ③입니다. 종율관세나 종량관세 부과는 대표적인 관세장벽입니다. 비관세장벽에는 ① 기술규제/표준, ② 통관절차/행정장벽, ③ 자국생산품 사용의무화, ④ 위생/검역 조치, ⑤ 보조금 등이 포함됩니다."
+  },
+  {
+    "type": "내용이해",
+    "q": "리카도 모형과 헥셔-올린 모형이 국가 간 기회비용 차이(비교우위)를 설명하는 방식의 차이는? [교재 p.278, 14강]",
+    "o": [
+      "리카도는 국가 간 생산기술의 차이로, 헥셔-올린은 보유 생산요소의 차이(요소부존)로 설명한다.",
+      "리카도는 요소부존의 차이로, 헥셔-올린은 정부의 보조금 차이로 설명한다.",
+      "리카도는 환율의 차이로, 헥셔-올린은 소비자의 취향 차이로 설명한다.",
+      "두 모형 모두 생산기술과 요소부존이 완전히 동일하다고 가정한다."
+    ],
+    "a": 0,
+    "h": "리카도는 노동생산성(기술) 차이에 주목했고, 헥셔-올린은 생산기술은 같으나 자본/노동 부존량의 차이에 주목했습니다.",
+    "e": "정답은 ①입니다. 리카도 모형은 국가 간 '생산기술(노동생산성)의 차이'로 기회비용의 차이를 설명한 반면, 헥셔-올린 모형은 생산기술은 동일하지만 각국이 보유한 '생산요소의 부존량(요소부존) 차이'로 기회비용과 무역 패턴을 설명합니다."
+  },
+  {
+    "type": "개념확인",
+    "q": "요소부존이론에서 노동풍부국과 자본풍부국의 요소가격 특징으로 옳은 것은? [교재 p.278-279, 14강]",
+    "o": [
+      "노동풍부국은 노동가격(임금)이 상대적으로 저렴하고, 자본풍부국은 자본가격(이자율)이 상대적으로 저렴하다.",
+      "노동풍부국은 이자율이 저렴하고, 자본풍부국은 임금이 저렴하다.",
+      "두 국가 모두 노동가격과 자본가격이 완벽히 동일하다.",
+      "요소가격은 시장에서 결정되지 않고 정부가 강제 고정한다."
+    ],
+    "a": 0,
+    "h": "풍부하게 보유한 생산요소일수록 공급이 많아 요소가격이 저렴해집니다.",
+    "e": "정답은 ①입니다. 노동에 비해 자본이 풍부한 국가는 자본가격(이자율)이 저렴하여 자본집약재에 비교우위를 가지며, 자본에 비해 노동이 풍부한 국가는 노동가격(임금)이 저렴하여 노동집약재에 비교우위를 가집니다."
+  },
+  {
+    "type": "내용이해",
+    "q": "레온티에프가 1947년 미국의 무역 데이터로 요소부존이론을 실증 분석할 때 사용한 측정 방법은? [교재 p.279, 14강]",
+    "o": [
+      "미국의 투입산출표를 이용해 100만 달러어치 수출품과 수입대체품 생산에 필요한 자본과 노동의 양을 비교했다.",
+      "미국의 관세 세수 수입과 정부 보조금 액수를 단순 비교했다.",
+      "전 세계 100개 국의 금 매장량을 조사했다.",
+      "미국 기업들의 마케팅 비용을 집계했다."
+    ],
+    "a": 0,
+    "h": "미국의 투입산출표(Input-Output table)로 수출재 생산 100만 달러당 투입 자본/노동을 측정한 실증 연구입니다.",
+    "e": "정답은 ①입니다. 레온티에프는 1947년 미국의 투입산출표를 활용해 100만 달러어치 수출품과 수입대체상품 생산에 들어간 자본금과 노동자 수를 계량 측정하여 실증 검증을 수행했습니다."
+  },
+  {
+    "type": "내용이해",
+    "q": "레온티에프의 역설을 해명하는 과정에서 '1인당 자본 및 노동의 능률' 관점의 설명으로 옳은 것은? [교재 p.279, 14강]",
+    "o": [
+      "미국 노동자의 높은 생산성과 숙련도(인적자본)를 감안하면, 능률 기준 미국은 실질적 노동풍부국이며 수출품의 1인당 자본이 더 작았다.",
+      "미국은 전 세계에서 자본이 가장 적은 최빈국이었다.",
+      "미국이 수출한 상품은 모두 농산물이었다.",
+      "미국의 수입품에는 자본과 노동이 전혀 투입되지 않았다."
+    ],
+    "a": 0,
+    "h": "미국 노동자는 교육과 숙련도가 높아 단순 인구수보다 실질 노동력이 훨씬 크게 작용하여 노동풍부국처럼 작동했습니다.",
+    "e": "정답은 ①입니다. 미국 노동자의 높은 인적자본과 효율성을 감안하면 능률 환산 기준 노동 공급이 매우 풍부한 셈이 되며, 이에 따라 미국이 기술·숙련 노동이 집약된 상품(1인당 자본은 작은 상품)을 수출했음이 밝혀졌습니다."
+  },
+  {
+    "type": "내용이해",
+    "q": "제품생애주기이론에서 제품이 신개발 단계에서 대량생산 단계로 이동할 때 경쟁우위 요소의 변화로 옳은 것은? [교재 p.280, 워크북 p.164, 14강]",
+    "o": [
+      "기술우위(숙련 노동)에서 비용우위(저임금·대량생산 자본공정)로 전환된다.",
+      "비용우위에서 기술우위로 전환된다.",
+      "품질우위에서 관세우위로 전환된다.",
+      "아무런 우위 요소의 변화가 없다."
+    ],
+    "a": 0,
+    "h": "초기에는 한 땀 한 땀 만드는 전문 기술자(기술우위)가 중요하지만, 규격화 후에는 기계 버튼을 눌러 만드는 저렴한 비용(비용우위)이 핵심입니다.",
+    "e": "정답은 ①입니다. 제품생애주기이론에 따르면 제품 초기에는 숙련 노동자의 기술우위가 핵심이지만, 표준화 및 대량생산 단계에 이르면 기계화 공정을 통한 저렴한 생산비용 우위가 핵심 경쟁 요소로 전환됩니다."
+  },
+  {
+    "type": "내용이해",
+    "q": "우리나라가 일본으로부터 전자 부품을 수입하고 완성품 가전제품을 수출하거나, 승용차를 수출하고 소방차·트럭을 수입하는 현상을 설명하는 이론은? [교재 p.280-281, 워크북 p.164, 14강]",
+    "o": [
+      "산업내무역이론 (Intra-industry trade theory)",
+      "절대우위론 (Absolute advantage theory)",
+      "자원의 저주 이론",
+      "중상주의 무역론"
+    ],
+    "a": 0,
+    "h": "동일한 산업 분류 속에서 세부적인 제품 특성과 용도가 달라 교역하는 현상입니다.",
+    "e": "정답은 ①입니다. 같은 산업 분류에 속하지만 제품 특성, 용도, 부품-완제품 관계 등에 따른 상품차별화로 동일 산업 내 수출입이 동시 교차되는 현상은 '산업내무역이론'으로 설명됩니다."
+  },
+  {
+    "type": "내용이해",
+    "q": "자유무역이 국가 전체의 사회적 잉여(총잉여)를 늘려 효율성을 높임에도 불구하고 현실에서 자유무역 반대 목소리가 나오는 주요 이유는? [교재 p.284-285, 워크북 p.164-165, 14강]",
+    "o": [
+      "무역 이득이 사회 구성원 모두에게 동등하게 분배되지 않고, 피해를 보는 계층(수입 시 국내 생산자 등)이 존재하기 때문",
+      "자유무역을 하면 무조건 국가 전체 GDP가 0이 되기 때문",
+      "자유무역이 모든 소비자의 구매력을 하락시키기 때문",
+      "자유무역을 할 때만 사중손실이 발생하기 때문"
+    ],
+    "a": 0,
+    "h": "전체 파이(총잉여)는 커지지만, 수입 피해 산업의 생산자처럼 소득이 줄어드는 패자가 존재하기 때문입니다.",
+    "e": "정답은 ①입니다. 자유무역은 사회 전체의 경제적 잉여를 증가시키지만, 이득이 모든 주체에게 균등하게 나뉘지 않고 손실을 보는 집단(수입 시 생산자, 수출 시 소비자)이 발생하므로 소득 분배 갈등과 반대 목소리가 나오게 됩니다."
+  },
+  {
+    "type": "내용이해",
+    "q": "현실에서 자유무역으로 인해 직장을 잃은 수입경쟁 산업 노동자가 다른 산업으로 쉽게 이동하기 어려운 원인은? [교재 p.285-286, 워크북 p.165, 14강]",
+    "o": [
+      "새로운 기술 습득을 위한 재교육 및 훈련에 상당한 시간과 비용이 필요하고 인적 자본의 이동성이 제한적이기 때문",
+      "정부가 다른 산업으로의 취업을 법으로 금지했기 때문",
+      "다른 모든 산업이 100% 폐업 상태이기 때문",
+      "노동자들이 이사를 가는 것이 물리적으로 불가능하기 때문"
+    ],
+    "a": 0,
+    "h": "광산 노동자가 하루아침에 금융사 직원이 될 수 없듯, 산업 간 노동 이동에는 재교육 시간과 비용이 수반됩니다.",
+    "e": "정답은 ①입니다. 수입 증가로 사일산업 노동자가 발생하더라도, 신산업으로 이동하기 위해서는 재교육과 훈련 등 시간과 비용이 들고 숙련 기술의 이질성이 존재하므로 자원 배분이 즉각적이고 원활하게 이루어지기 어렵습니다."
+  },
+  {
+    "type": "내용이해",
+    "q": "1980년대 초 영국 정부가 석탄 광산을 폐쇄하고 금융산업을 육성했을 때 광산 노동자들이 경험했던 경제적 상황이 시사하는 바는? [교재 p.286, 14강]",
+    "o": [
+      "산업 간 노동 이동이 쉽지 않아 수입 및 구조조정 시 대규모 단기 실업과 고통이 발생하므로 정부의 보상·지원 고려가 필수적임",
+      "광산 노동자들이 다음 날 즉시 금융 직원이 되어 소득이 증가했음",
+      "금융산업 육성은 무조건 실업률을 0%로 만든다는 교훈",
+      "석탄 산업을 폐쇄하면 무역 수지가 무조건 악화된다는 교훈"
+    ],
+    "a": 0,
+    "h": "광산 노동자가 하루아침에 금융사 직원이 될 수 없었듯, 산업간 노동 이동의 어려움과 실업 고통을 보여주는 사례입니다.",
+    "e": "정답은 ①입니다. 영국의 광산 폐쇄 사례는 경쟁력 없는 산업을 줄이고 고부가가치 산업을 키우는 것이 장기적 효율성에는 맞더라도, 현실에서는 노동의 산업 간 이동이 불가능하여 심각한 실업과 사회적 고통이 수반됨을 시사합니다."
+  },
+  {
+    "type": "그래프·표 해석",
+    "q": "수입품에 관세를 부과했을 때 [그림 14-3] 그래프 분석으로 옳지 않은 것은? [교재 p.288, 14강]",
+    "o": [
+      "국내 가격선이 Pw에서 PT로 상승한다.",
+      "국내 생산자 잉여는 가격선 상승으로 인해 증가한다.",
+      "정부의 관세수입은 (PT - Pw) × (관세 후 수입량)에 해당하는 사각형 면적이다.",
+      "자유무역 때보다 총잉여가 증가하여 사회적 후생이 극대화된다."
+    ],
+    "a": 3,
+    "h": "관세 부과 시 소비자의 잉여 감소분이 생산자 이득과 정부 관세수입의 합보다 커서 삼각형 2개 크기의 사중손실(후생 감소)이 생깁니다.",
+    "e": "정답은 ④입니다. 관세가 부과되면 자원배분의 효율성이 저해되어 관세 부과 이전(자유무역)보다 총잉여가 감소하며, 두 개의 빗금 친 삼각형 영역에 해당하는 사중손실(deadweight loss)이 발생합니다."
+  },
+  {
+    "type": "개념확인",
+    "q": "국제무역 분석 모형에서 자국의 수출입량 변동이 세계 국제가격에 영향을 주지 못하는 국가를 일컫는 용어는? [교재 p.281, 14강]",
+    "o": [
+      "소국 (small open economy / 가격수용자)",
+      "대국 (large economy / 가격설정자)",
+      "폐쇄경제국",
+      "기축통화국"
+    ],
+    "a": 0,
+    "h": "국제 시장에서 형성된 가격(Pw)을 교역 조건의 변화 없이 그대로 수용하는 경제를 소국이라 부릅니다.",
+    "e": "정답은 ①입니다. 경제학 모형에서 자국의 수요나 공급 변동이 세계 시장가격(Pw)에 아무런 영향을 미치지 못하여 국제가격을 주어진 대로 받아들이는 국가를 '소국(small open economy)'이라고 합니다."
+  },
+  {
+    "type": "비교·분석",
+    "q": "자유무역, 관세 부과, 수입할당제 시행 시 경제 전체의 사회적 총잉여(총후생) 크기를 올바르게 비교한 것은? [교재 p.288-290, 워크북 p.165-166, 14강]",
+    "o": [
+      "자유무역 총잉여 > 관세 부과 총잉여 = 수입할당제 총잉여",
+      "관세 부과 총잉여 > 수입할당제 총잉여 > 자유무역 총잉여",
+      "수입할당제 총잉여 > 자유무역 총잉여 > 관세 부과 총잉여",
+      "세 경우 모두 총잉여가 완벽히 동일하다."
+    ],
+    "a": 0,
+    "h": "자유무역 시 사중손실이 없어 총잉여가 가장 크며, 관세와 수입할당제는 모두 가격을 올려 동일한 크기의 사중손실을 유발합니다.",
+    "e": "정답은 ①입니다. 자유무역 시 자원배분이 가장 효율적이어서 총잉여가 최대가 됩니다. 관세 부과와 수입할당제는 모두 국내가격을 올려 소비자 잉여를 과도하게 감소시키고 동일한 형태의 사중손실을 발생시켜 총잉여를 감소시킵니다."
+        }
+    ];
+</script>
+
+<!-- ④ 프로그램 본체: 수정하지 마세요. -->
+<script>
+    var questions = [];
+    var curIdx = 0;
+    var wrongCount = 0;
+
+    document.title = '경제학의 이해 퀴즈 [제' + LECTURE.no + '강]';
+    document.getElementById('lecture-title').textContent = '제' + LECTURE.no + '강: ' + LECTURE.title;
+
+    /* ---------- 데이터 검사 ---------- */
+    function validateQuizData(data) {
+        var errors = [];
+        var warnings = [];
+        var valid = [];
+
+        if (!Array.isArray(data) || data.length === 0) {
+            errors.push({ tag: '전체', text: 'quizData가 비어 있거나 배열([ ])이 아닙니다.' });
+            return { errors: errors, warnings: warnings, valid: valid };
+        }
+
+        data.forEach(function (item, i) {
+            var tag = 'Q' + (i + 1);
+            var problems = [];
+
+            if (!item || typeof item !== 'object') {
+                problems.push('문제가 { } 형식이 아닙니다.');
+            } else {
+                if (typeof item.q !== 'string' || !item.q.trim()) {
+                    problems.push('q(질문)가 없거나 비어 있습니다.');
+                }
+
+                var oOk = Array.isArray(item.o);
+                if (!oOk) {
+                    problems.push('o(보기)가 배열([ ])이 아닙니다.');
+                } else {
+                    if (item.o.length < 2) {
+                        problems.push('보기가 ' + item.o.length + '개뿐입니다. 2개 이상 필요합니다.');
+                    }
+                    var bad = item.o.some(function (x) { return typeof x !== 'string' || !x.trim(); });
+                    if (bad) {
+                        problems.push('보기 중에 비어 있거나 글자가 아닌 항목이 있습니다.');
+                    } else {
+                        var uniq = {};
+                        item.o.forEach(function (x) { uniq[x.trim()] = true; });
+                        if (Object.keys(uniq).length !== item.o.length) {
+                            problems.push('똑같은 보기가 2개 이상 있습니다.');
+                        }
+                    }
+                }
+
+                if (typeof item.a === 'string') {
+                    problems.push('a(정답 번호)가 따옴표로 감싸져 있습니다("' + item.a + '"). 따옴표 없는 숫자로 바꾸세요.');
+                } else if (!Number.isInteger(item.a)) {
+                    problems.push('a(정답 번호)가 없거나 숫자가 아닙니다.');
+                } else if (oOk && (item.a < 0 || item.a >= item.o.length)) {
+                    if (item.a === item.o.length) {
+                        problems.push('a가 ' + item.a + '입니다. 번호는 0부터 세므로 보기가 ' + item.o.length + '개면 0~' + (item.o.length - 1) + ' 중 하나여야 합니다. 1부터 센 것 같아요(' + item.a + ' → ' + (item.a - 1) + ').');
+                    } else {
+                        problems.push('a가 ' + item.a + '로 보기 범위(0~' + (item.o.length - 1) + ')를 벗어났습니다.');
+                    }
+                }
+
+                if (typeof item.h !== 'string' || !item.h.trim()) {
+                    problems.push('h(힌트)가 없거나 비어 있습니다.');
+                }
+                if (typeof item.e !== 'string' || !item.e.trim()) {
+                    problems.push('e(해설)가 없거나 비어 있습니다.');
+                }
+            }
+
+            if (problems.length) {
+                problems.forEach(function (t) { errors.push({ tag: tag, text: t }); });
+            } else {
+                valid.push(item);
+            }
+        });
+
+        
+
+        return { errors: errors, warnings: warnings, valid: valid };
+    }
+
+    /* ---------- 검사 결과 화면 ---------- */
+    function showProblemScreen(opts) {
+        document.getElementById('quiz-screen').style.display = 'none';
+        document.getElementById('problem-screen').style.display = 'block';
+        document.getElementById('problem-title').textContent = opts.title;
+        document.getElementById('problem-summary').textContent = opts.summary;
+
+        var list = document.getElementById('problem-list');
+        list.innerHTML = '';
+        opts.items.forEach(function (it) {
+            var li = document.createElement('li');
+            if (it.warn) li.className = 'warn';
+            var tag = document.createElement('span');
+            tag.className = 'tag';
+            tag.textContent = it.tag;
+            var txt = document.createElement('span');
+            txt.textContent = it.text;
+            li.appendChild(tag);
+            li.appendChild(txt);
+            list.appendChild(li);
+        });
+
+        var tips = document.getElementById('problem-tips');
+        tips.innerHTML = '';
+        if (opts.tips && opts.tips.length) {
+            tips.appendChild(document.createTextNode('자주 생기는 원인'));
+            var ul = document.createElement('ul');
+            opts.tips.forEach(function (t) {
+                var li = document.createElement('li');
+                li.textContent = t;
+                ul.appendChild(li);
+            });
+            tips.appendChild(ul);
+            tips.style.display = 'block';
+        } else {
+            tips.style.display = 'none';
+        }
+
+        var btn = document.getElementById('partial-btn');
+        if (opts.buttonText) {
+            btn.textContent = opts.buttonText;
+            btn.style.display = 'block';
+            btn.onclick = opts.onButton;
+        } else {
+            btn.style.display = 'none';
+        }
+    }
+
+    function startQuiz(list) {
+        questions = list;
+        curIdx = 0;
+        document.getElementById('problem-screen').style.display = 'none';
+        document.getElementById('quiz-screen').style.display = 'block';
+        loadQuestion();
+    }
+
+    function init() {
+        // 데이터 문법 오류: ③ 블록이 아예 실행되지 못한 경우
+        if (typeof quizData === 'undefined') {
+            var items = window.__dataErrors.map(function (er) {
+                return { tag: er.line ? ('약 ' + er.line + '줄') : '오류', text: er.msg };
+            });
+            if (!items.length) items.push({ tag: '오류', text: 'quizData를 찾을 수 없습니다. const quizData = [ ... ]; 형태가 맞는지 확인하세요.' });
+            showProblemScreen({
+                title: '⚠️ 퀴즈 데이터를 읽지 못했어요',
+                summary: '데이터 부분에 문법 오류가 있어서 프로그램이 멈췄습니다. 아래 줄 근처를 확인하세요.',
+                items: items,
+                tips: [
+                    '문장 안에 큰따옴표(")가 들어 있음 → 작은따옴표(\')로 바꾸기',
+                    '문제와 문제 사이 쉼표(,) 빠짐, 또는 맨 끝의 ]; 가 지워짐',
+                    '문장 한가운데에서 줄이 바뀜 (한 문장은 한 줄로)',
+                    '붙여넣은 글에 // 가 포함되어 뒷부분이 주석 처리됨'
+                ]
+            });
+            return;
+        }
+
+        var result = validateQuizData(quizData);
+
+        if (result.errors.length === 0 && result.warnings.length === 0) {
+            startQuiz(result.valid);
+            return;
+        }
+
+        var items = result.errors.map(function (er) { return { tag: er.tag, text: er.text }; })
+            .concat(result.warnings.map(function (w) { return { tag: w.tag, text: w.text, warn: true }; }));
+
+        var badCount = (Array.isArray(quizData) ? quizData.length : 0) - result.valid.length;
+        var hasErrors = result.errors.length > 0;
+
+        showProblemScreen({
+            title: hasErrors ? '⚠️ 고칠 곳이 ' + result.errors.length + '군데 있어요' : '확인해 볼 곳이 있어요',
+            summary: !hasErrors
+                ? '오류는 아니지만 한 번 확인해 보세요.'
+                : (badCount > 0
+                    ? '전체 ' + quizData.length + '문제 중 ' + badCount + '문제에 문제가 있습니다. 데이터를 고치고 새로고침하세요.'
+                    : '퀴즈 데이터를 확인하고 새로고침하세요.'),
+            items: items,
+            tips: hasErrors ? [
+                '정답 번호 a는 따옴표 없는 숫자이고, 첫 번째 보기가 0입니다',
+                '문제마다 type, q, o, a, h, e 가 모두 있어야 합니다'
+            ] : null,
+            buttonText: result.valid.length > 0
+                ? (hasErrors ? '오류 없는 ' + result.valid.length + '문제만 먼저 풀기' : '그대로 시작하기')
+                : null,
+            onButton: function () { startQuiz(result.valid); }
+        });
+    }
+
+    /* ---------- 퀴즈 진행 ---------- */
+    function loadQuestion() {
+        wrongCount = 0;
+        var q = questions[curIdx];
+
+        document.getElementById('progress-text').textContent = (curIdx + 1) + ' / ' + questions.length;
+        document.getElementById('question-type').textContent = q.type || '일반문제';
+        document.getElementById('question-text').textContent = 'Q' + (curIdx + 1) + '. ' + q.q;
+
+        var container = document.getElementById('options-container');
+        container.innerHTML = '';
+        q.o.forEach(function (opt, idx) {
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'option-btn';
+            btn.textContent = opt;
+            btn.onclick = function () { checkAnswer(idx, btn); };
+            container.appendChild(btn);
+        });
+
+        document.getElementById('hint-box').style.display = 'none';
+        document.getElementById('exp-box').style.display = 'none';
+        document.getElementById('next-btn').style.display = 'none';
+    }
+
+    function checkAnswer(idx, btn) {
+        var q = questions[curIdx];
+        var allBtns = document.querySelectorAll('.option-btn');
+
+        if (idx === q.a) {
+            btn.classList.add('correct');
+            allBtns.forEach(function (b) { b.style.pointerEvents = 'none'; });
+            showExplanation();
+        } else {
+            wrongCount++;
+            btn.classList.add('wrong');
+            btn.style.pointerEvents = 'none';
+
+            if (wrongCount === 1) {
+                document.getElementById('hint-text').textContent = q.h;
+                document.getElementById('hint-box').style.display = 'block';
+            } else {
+                allBtns[q.a].classList.add('correct');
+                allBtns.forEach(function (b) { b.style.pointerEvents = 'none'; });
+                showExplanation();
+            }
+        }
+    }
+
+    function showExplanation() {
+        var q = questions[curIdx];
+        document.getElementById('exp-text').textContent = q.e;
+        document.getElementById('exp-box').style.display = 'block';
+        document.getElementById('next-btn').style.display = 'block';
+    }
+
+    function nextQuestion() {
+        curIdx++;
+        if (curIdx < questions.length) {
+            loadQuestion();
+        } else {
+            document.getElementById('quiz-screen').style.display = 'none';
+            document.getElementById('result-screen').style.display = 'block';
+            document.getElementById('result-msg').textContent = '모든 학습을 완료하셨습니다. 진짜 수고 많이 하셨습니다, 학우님! A+ 당근 🥕';
+        }
+    }
+
+    init();
+</script>
+</body>
+</html>

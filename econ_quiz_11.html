@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>경제학의 이해 퀴즈</title>
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" rel="stylesheet">
+<style>
+    :root {
+        --primary: #b45309;
+        --bg-gray: #f4f6f8;
+        --success: #28a745;
+        --danger: #dc3545;
+    }
+    body { font-family: 'Pretendard', sans-serif; background-color: var(--bg-gray); margin: 0; padding: 20px; display: flex; justify-content: center; min-height: 100vh; }
+    .container { width: 100%; max-width: 700px; }
+    .header { text-align: center; margin-bottom: 20px; }
+    .header h1 { font-size: 1.8rem; color: #14213d; font-weight: 800; margin-bottom: 10px; word-break: keep-all; }
+    .header p { color: #55657d; font-weight: bold; font-size: 1.1rem; margin: 0; }
+
+    .quiz-box { background: white; border-radius: 15px; padding: 30px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+    .q-type { display: inline-block; background: #e0e7f1; color: #14213d; padding: 4px 12px; border-radius: 20px; font-size: 0.85rem; margin-bottom: 15px; font-weight: 700; }
+    #question-text { font-weight: bold; font-size: 1.2rem; margin-bottom: 25px; word-break: keep-all; line-height: 1.4; color: #14213d; }
+
+    .option-btn { width: 100%; text-align: left; padding: 16px; margin: 10px 0; border: 1.5px solid #e0e7f1; border-radius: 10px; background: white; cursor: pointer; font-size: 1.05rem; transition: 0.2s; line-height: 1.4; color: #2f3640; font-weight: 500; font-family: inherit; }
+    .option-btn:hover { background: #fff7ed; border-color: var(--primary); }
+    .option-btn:focus-visible, .btn-next:focus-visible, .result-btn:focus-visible { outline: 3px solid #14213d; outline-offset: 2px; }
+    .option-btn.correct { background: #e6fffa; border-color: var(--success); color: var(--success); font-weight: bold; }
+    .option-btn.wrong { background: #fff5f5; border-color: var(--danger); color: var(--danger); opacity: 0.6; }
+
+    .btn-next { width: 100%; padding: 16px; border-radius: 10px; border: none; background: var(--primary); color: white; font-weight: bold; cursor: pointer; margin-top: 25px; display: none; font-size: 1.1rem; transition: 0.2s; font-family: inherit; }
+    .btn-next:hover { opacity: 0.9; transform: translateY(-2px); }
+
+    .hint-box, .exp-box { padding: 18px; border-radius: 10px; margin-top: 15px; display: none; line-height: 1.6; word-break: keep-all; font-size: 0.95rem; }
+    .hint-box { background: #fffbeb; border: 1px solid #fbd38d; color: #b45309; }
+    .exp-box { background: #f0fdf4; border: 1px solid #bbf7d0; color: #065f46; }
+
+    .result-card { background: white; border-radius: 20px; padding: 40px; text-align: center; display: none; box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
+    .result-btn { width: 100%; padding: 16px; margin: 10px 0; border: 1.5px solid #e0e7f1; border-radius: 10px; background: white; cursor: pointer; font-size: 1.05rem; font-weight: bold; transition: 0.2s; font-family: inherit; }
+    .result-btn:hover { background: #f3f6fa; }
+
+    /* 데이터 검사 결과 화면 */
+    .problem-card { display: none; background: white; border-radius: 15px; padding: 28px; border-left: 6px solid var(--danger); box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+    .problem-card h2 { margin: 0 0 8px; font-size: 1.3rem; color: #14213d; }
+    .problem-card .summary { margin: 0 0 16px; color: #55657d; line-height: 1.6; word-break: keep-all; }
+    .problem-list { list-style: none; margin: 0 0 8px; padding: 0; }
+    .problem-list li { display: flex; gap: 10px; padding: 10px 0; border-top: 1px solid #e0e7f1; line-height: 1.5; word-break: keep-all; }
+    .problem-list .tag { flex: none; min-width: 3.2rem; font-weight: 800; color: var(--danger); }
+    .problem-list .warn .tag { color: var(--primary); }
+    .problem-card .tips { margin: 12px 0 0; padding: 14px; background: #f3f6fa; border-radius: 10px; font-size: 0.92rem; line-height: 1.6; color: #2f3640; word-break: keep-all; }
+    .problem-card .tips ul { margin: 6px 0 0; padding-left: 20px; }
+    #partial-btn { width: 100%; padding: 16px; margin-top: 16px; border: none; border-radius: 10px; background: var(--primary); color: white; font-weight: bold; font-size: 1.05rem; cursor: pointer; font-family: inherit; }
+    #partial-btn:focus-visible { outline: 3px solid #14213d; outline-offset: 2px; }
+</style>
+</head>
+<body>
+<div class="container">
+    <div id="problem-screen" class="problem-card" role="alert">
+        <h2 id="problem-title"></h2>
+        <p id="problem-summary" class="summary"></p>
+        <ul id="problem-list" class="problem-list"></ul>
+        <div id="problem-tips" class="tips"></div>
+        <button id="partial-btn" type="button"></button>
+    </div>
+
+    <div id="quiz-screen">
+        <div class="header">
+            <h1 id="lecture-title"></h1>
+            <p id="progress-text"></p>
+        </div>
+        <div class="quiz-box">
+            <div id="question-type" class="q-type">개념확인</div>
+            <div id="question-text"></div>
+            <div id="options-container"></div>
+
+            <div id="hint-box" class="hint-box">💡 <b>힌트:</b> <span id="hint-text"></span></div>
+            <div id="exp-box" class="exp-box">✅ <b>정답 및 해설:</b> <span id="exp-text"></span></div>
+
+            <button id="next-btn" class="btn-next" type="button" onclick="nextQuestion()">다음 문제로</button>
+        </div>
+    </div>
+
+    <div id="result-screen" class="result-card">
+        <h2>🎊 학습을 마쳤습니다!</h2>
+        <p id="result-msg"></p>
+        <button class="result-btn" type="button" style="background:var(--primary); color:white; border:none;" onclick="location.reload()">🔄 처음부터 다시 풀기</button>
+        <button class="result-btn" type="button" onclick="location.href='index.html'">🏠 목록으로 돌아가기</button>
+    </div>
+</div>
+
+<!-- ① 오류 수집용: 반드시 맨 위(②, ③보다 앞)에 두세요. 수정하지 마세요. -->
+<script>
+    window.__dataErrors = [];
+    window.addEventListener('error', function (e) {
+        window.__dataErrors.push({ msg: e.message, line: e.lineno });
+    });
+</script>
+
+<!-- ② 강의 설정: 새 강의를 만들 때 번호와 제목만 고치세요. -->
+<script>
+    const LECTURE = { no: 11, title: "실업" };
+</script>
+
+<!-- ③ 퀴즈 데이터: 노트북LM이 만든 const quizData = [...]; 를 통째로 덮어쓰세요.
+     아래 1문항은 작동 확인용 예시입니다. 덮어쓸 때 이 예시도 같이 지우세요.
+     문제마다 type, q, o, a, h, e 가 모두 있어야 하고, a는 첫 번째 보기가 0입니다. -->
+<script>
+    const quizData = [
+        {
+           "type": "개념확인",
+    "q": "우리나라 노동 통계에서 노동가능인구, 경제활동인구, 비경제활동인구의 구분에 대한 설명으로 가장 적절한 것은? [교재 p.197-198, 워크북 p.121, p.124]",
+    "o": [
+      "만 18세 이상 인구를 노동가능인구로 분류한다.",
+      "비경제활동인구는 일할 능력은 있으나 일할 의사가 없는 집단을 의미한다.",
+      "취업 준비생과 진학 준비생은 경제활동인구의 실업자에 포함된다.",
+      "노동가능인구는 경제활동인구에서 취업자를 뺀 나머지 인구이다."
+    ],
+    "a": 1,
+    "h": "노동가능인구는 만 15세 이상 인구이며, 이 중 일할 의사가 없는 집단(육아, 가사, 학생, 취준생 등)을 비경제활동인구라 합니다.",
+    "e": "정답은 ②입니다. 우리나라의 노동가능인구는 만 15세 이상 인구이며, 이 중 일할 의사가 없는 집단을 비경제활동인구라고 합니다. 취업 준비생과 진학 준비생은 비경제활동인구로 분류됩니다."
+  },
+  {
+    "type": "개념확인",
+    "q": "노동시장 관련 지표인 경제활동참가율, 실업률, 고용률의 산출 수식에 대한 설명으로 옳은 것은? [교재 p.198-199, 워크북 p.122]",
+    "o": [
+      "실업률의 분모는 15세 이상 노동가능인구이다.",
+      "고용률의 분모는 경제활동인구이다.",
+      "경제활동참가율 = (경제활동인구 ÷ 15세 이상 인구) × 100(%) 이다.",
+      "실업률과 고용률을 더하면 언제나 100%가 된다."
+    ],
+    "a": 2,
+    "h": "실업률 분모는 경제활동인구, 고용률 분모는 15세 이상 인구, 경제활동참가율 분모는 15세 이상 인구입니다.",
+    "e": "정답은 ③입니다. 경제활동참가율은 (경제활동인구 ÷ 15세 이상 인구) × 100(%)입니다. ① 실업률의 분모는 경제활동인구, ② 고용률의 분모는 15세 이상 인구입니다. ④ 합이 100%가 되는 것은 실업률과 취업률(분모가 모두 경제활동인구)입니다."
+  },
+  {
+    "type": "내용이해",
+    "q": "공식 실업률 통계가 실제 노동시장의 실업 상태를 과소평가할 수 있는 이유로 가장 적절한 것은? [교재 p.198-199, 워크북 p.122]",
+    "o": [
+      "구직단념자가 실업자로 포함되어 통계 수치가 왜곡되기 때문이다.",
+      "전일제 취업을 원하지만 시간제로 일하는 불완전고용자와 구직활동을 포기한 구직단념자가 실업자 통계에서 제외되기 때문이다.",
+      "무급가족종사자가 모두 실업자로 분류되기 때문이다.",
+      "15세 이상 인구 전체를 분모로 사용하여 실업률이 낮게 산출되기 때문이다."
+    ],
+    "a": 1,
+    "h": "구직단념자는 비경제활동인구로, 불완전고용자는 취업자로 분류되어 공식 실업자 수에 포함되지 않습니다.",
+    "e": "정답은 ②입니다. 노동시장 상황으로 구직을 포기한 '구직단념자'는 비경제활동인구로, 주 1시간 이상 일하는 '불완전고용자'는 취업자로 처리되므로 이들을 실업자에 합산하면 체감 실업률은 공식 실업률보다 훨씬 높아집니다."
+  },
+  {
+    "type": "계산·적용",
+    "q": "A국의 만 15세 이상 노동가능인구가 1,000만 명, 취업자가 700만 명, 비경제활동인구가 200만 명이다. A국의 경제활동참가율, 실업률, 고용률로 옳게 짝지어진 것은? [교재 p.198-199, 워크북 p.128]",
+    "o": [
+      "경제활동참가율 80%, 실업률 12.5%, 고용률 70%",
+      "경제활동참가율 70%, 실업률 30%, 고용률 70%",
+      "경제활동참가율 80%, 실업률 30%, 고용률 80%",
+      "경제활동참가율 90%, 실업률 10%, 고용률 70%"
+    ],
+    "a": 0,
+    "h": "경제활동인구 = 1,000 - 200 = 800만 명. 실업자 = 800 - 700 = 100만 명.",
+    "e": "정답은 ①입니다. 경제활동인구 = 1,000만 - 200만 = 800만 명입니다. 실업자 = 800만 - 700만 = 100만 명입니다.\n- 경제활동참가율 = 800만 / 1,000만 = 80%\n- 실업률 = 100만 / 800만 = 12.5%\n- 고용률 = 700만 / 1,000만 = 70% 입니다."
+  },
+  {
+    "type": "계산·적용",
+    "q": "B국에서 다음과 같은 인구 이동이 발생했을 때, 고용률(취업자 ÷ 15세 이상 인구)의 변화로 올바른 것은? (단, 15세 이상 인구는 1,000만 명으로 변함없음) [교재 p.199, 워크북 p.128]\n- 실업자 100만 명 중 20만 명이 취업함\n- 비경제활동인구 300만 명 중 30만 명이 구직활동을 시작하여 실업자가 됨",
+    "o": [
+      "고용률 불변",
+      "고용률 감소",
+      "고용률 2%p 증가",
+      "고용률 변화를 알 수 없음"
+    ],
+    "a": 2,
+    "h": "취업자가 20만 명 증가했고 15세 이상 인구(1,000만 명)는 그대로이므로 고용률은 20만/1,000만 = +2%p 증가합니다.",
+    "e": "정답은 ③입니다. 비경제활동인구에서 실업자로 이동한 30만 명은 실업률을 올릴 뿐 취업자 수에는 영향을 주지 않으며, 실업자 중 20만 명이 새롭게 취업자가 되었으므로 고용률(취업자 ÷ 15세 이상 인구)은 20만 명 / 1,000만 명 = 2%p 증가합니다."
+  },
+  {
+    "type": "개념확인",
+    "q": "실업의 3가지 주요 유형(경기적, 마찰적, 구조적 실업)의 발생 원인과 특징 연결이 올바르지 않은 것은? [교재 p.199-200, 워크북 p.122]",
+    "o": [
+      "경기적 실업 - 경기수축기 총수요 감소로 인한 기업의 생산 축소 및 해고",
+      "마찰적 실업 - 노동자가 새로운 직장을 찾거나 이동하는 과정에서 발생하는 일시적 정보 불완전성 원인",
+      "구조적 실업 - 산업구조 변화 및 기술 발전으로 노동자 숙련도와 시장 요구 간의 불일치",
+      "마찰적 실업 - 경기 침체기에 정부의 재정 지출 확대로 발생하는 불가피한 실업"
+    ],
+    "a": 3,
+    "h": "경기 침체기 총수요 감소로 발생하는 실업은 경기적 실업이며, 정부의 재정확대 정책 대상이 됩니다.",
+    "e": "정답은 ④입니다. 경기 침체기에 발생하는 실업은 '경기적 실업'입니다. 마찰적 실업은 직장 탐색과 이직 과정에서 정보 불완전성으로 인해 일시적으로 발생하는 실업입니다."
+  },
+  {
+    "type": "내용이해",
+    "q": "어떤 제조업체가 인공지능 및 자동화 설비를 새로 도입하여 많은 기존 노동자를 해고하였다. 해고된 노동자들이 새로운 기술을 배우기 위해 직업훈련을 받고 있을 때, 이들이 경험하는 실업의 유형은? [교재 p.200, 워크북 p.129]",
+    "o": [
+      "경기적 실업",
+      "마찰적 실업",
+      "구조적 실업",
+      "자발적 실업"
+    ],
+    "a": 2,
+    "h": "기술 진보나 산업구조 변화로 기존 노동자의 기술이 노동시장의 요구와 맞지 않아 발생하는 실업입니다.",
+    "e": "정답은 ③입니다. 신기술 도입이나 산업 구조 개편으로 노동자의 기술과 기업이 요구하는 기술 간의 미스매치(불일치)가 생겨 발생하는 실업은 '구조적 실업'에 해당합니다."
+  },
+  {
+    "type": "개념확인",
+    "q": "경제학에서 정의하는 '자연실업률(natural rate of unemployment)' 및 완전고용에 대한 설명으로 옳은 것은? [교재 p.200-201, 워크북 p.122, p.127]",
+    "o": [
+      "완전고용 상태는 경제 내 모든 사람이 취업하여 실업률이 0%가 되는 상태를 말한다.",
+      "자연실업률은 경기적 실업이 없는 상태에서 발생하는 마찰적 실업과 구조적 실업의 합을 의미한다.",
+      "자연실업률은 어떠한 정부 정책이나 인구 구성 변화에도 절대 변하지 않는 고정값이다.",
+      "자연실업률은 사회적으로 가장 윤리적이고 완벽한 상태를 의미한다."
+    ],
+    "a": 1,
+    "h": "완전고용이라도 마찰적·구조적 실업은 존재하므로 자연실업률은 0%가 아니며, 경기적 실업이 0인 상태입니다.",
+    "e": "정답은 ②입니다. 완전고용 상태에서도 직장 이동이나 산업구조 변화에 따른 마찰적 실업과 구조적 실업은 항상 존재하므로 실업률은 0%가 될 수 없으며, 이때의 실업률(마찰적 + 구조적 실업)을 자연실업률(완전고용실업률)이라고 합니다."
+  },
+  {
+    "type": "내용이해",
+    "q": "다음 중 자연실업률을 낮추는 요인으로 가장 적절한 것은? [교재 p.201, 워크북 p.122]",
+    "o": [
+      "경제활동인구 내 숙련 노동자 및 고령 노동자의 비중 증가",
+      "노동조합의 독점적 협상력 대폭 강화",
+      "최저임금을 시장 균형임금보다 월등히 높게 인상",
+      "직업정보망 및 고용센터 해체"
+    ],
+    "a": 0,
+    "h": "숙련 노동자와 고령 노동자는 이직률이 낮아 마찰적 실업을 줄이고 자연실업률을 낮추는 요인이 됩니다.",
+    "e": "정답은 ①입니다. 숙련 노동자는 비숙련 노동자보다 이직률이 낮고, 고령 노동자는 일자리를 계속 유지하려는 유인이 커 마찰적 실업을 줄이므로, 이들의 비중 증가는 자연실업률을 낮추는 요인이 됩니다."
+  },
+  {
+    "type": "개념확인",
+    "q": "기업의 노동수요 결정 및 '노동의 한계생산가치(MVPL)'에 대한 설명으로 옳지 않은 것은? [교재 p.202-204, 워크북 p.123]",
+    "o": [
+      "이윤을 극대화하는 기업은 노동의 한계생산가치가 시장임금과 일치하는 지점까지 노동자를 고용한다.",
+      "노동의 한계생산가치는 상품의 가격(P)에 노동의 한계생산물(MPL)을 곱한 값이다.",
+      "노동투입량이 늘어날수록 한계생산체감의 법칙으로 인해 노동의 한계생산가치 곡선은 우상향한다.",
+      "시장임금이 상승하면 기업의 최적 노동고용량은 감소한다."
+    ],
+    "a": 2,
+    "h": "노동투입량이 늘어날수록 한계생산물(MPL)이 감소하므로 노동의 한계생산가치 곡선은 우하향합니다.",
+    "e": "정답은 ③입니다. 한계생산체감의 법칙에 따라 노동량이 늘어날수록 노동의 한계생산물(MPL)이 줄어들므로, 노동의 한계생산가치(P × MPL) 곡선은 우하향하는 모양을 띱니다. 이것이 기업의 노동수요곡선이 됩니다."
+  },
+  {
+    "type": "계산·적용",
+    "q": "어떤 카페 운영자가 점원 한 명을 추가로 고용했을 때 발생하는 추가 수입(노동의 한계생산가치)이 30만 원이고, 시장임금이 25만 원이다. 이 기업의 합리적 고용 의사결정은? [교재 p.204, 워크북 p.129-130]",
+    "o": [
+      "추가 고용을 중단한다.",
+      "점원을 추가로 고용하여 5만 원의 이윤을 추가로 얻는다.",
+      "점원을 고용하고 임금을 30만 원으로 즉시 인상한다.",
+      "점원을 고용하면 5만 원의 손실이 발생한다."
+    ],
+    "a": 1,
+    "h": "수입증가분(30만 원) > 필요비용(25만 원) 이므로 고용을 늘려 5만 원의 이윤을 얻는 것이 합리적입니다.",
+    "e": "정답은 ②입니다. 노동자 1명 추가 고용 시 수입증가분(30만 원)이 지불 임금(25만 원)보다 크므로, 점원을 추가 고용하면 30 - 25 = 5만 원의 추가 이윤이 발생합니다. 기업은 한계생산가치와 임금이 같아질 때까지 고용을 늘립니다."
+  },
+  {
+    "type": "개념확인",
+    "q": "다음 중 개별 기업의 노동수요곡선을 오른쪽(노동수요 증가)으로 이동시키는 요인은? [교재 p.206, 워크북 p.130]",
+    "o": [
+      "기업이 생산하여 판매하는 생산물 가격의 하락",
+      "생산물에 대한 소비자 수요 감소",
+      "노동을 대체하는 로봇 및 인공지능 기술의 발전",
+      "노동자 1인당 생산성을 대폭 향상시키는 새로운 설비 도입"
+    ],
+    "a": 3,
+    "h": "노동의 생산성이 향상되면 한계생산가치가 증가하여 동일한 임금수준에서 더 많은 노동을 수요합니다.",
+    "e": "정답은 ④입니다. 노동의 생산성을 높이는 설비가 도입되면 노동의 한계생산가치가 커지므로 노동수요곡선이 오른쪽으로 이동합니다. ①, ②, ③은 모두 노동수요곡선을 왼쪽으로 이동시키는 요인입니다."
+  },
+  {
+    "type": "개념확인",
+    "q": "개인의 시간 배분 모형에서 노동공급곡선이 우상향하는 기전으로 가장 적절한 것은? [교재 p.207-208, 워크북 p.123]",
+    "o": [
+      "임금이 상승하면 여가시간의 기회비용이 커지므로 여가를 줄이고 노동시간을 늘린다.",
+      "임금이 상승하면 여가의 기회비용이 감소하므로 노동을 중단하고 여가를 즐긴다.",
+      "임금이 하락하면 노동을 통한 효용이 커지므로 노동시간을 폭증시킨다.",
+      "노동공급량은 임금 변화와 완벽히 무관하다."
+    ],
+    "a": 0,
+    "h": "임금이 올라가면 집에서 쉬는 여가의 기회비용(포기하는 임금)이 커지므로 노동 공급을 늘립니다.",
+    "e": "정답은 ①입니다. 시장임금이 상승하면 여가 1시간을 즐길 때 포기해야 하는 임금(여가의 기회비용)이 상승하므로, 합리적 노동자는 여가를 줄이고 유급 노동시간을 늘려 우상향하는 노동공급곡선이 형성됩니다."
+  },
+  {
+    "type": "내용이해",
+    "q": "다음 중 노동공급곡선을 오른쪽(노동공급 증가)으로 이동시키는 요인이 아닌 것은? [교재 p.209-210, 워크북 p.123, p.125]",
+    "o": [
+      "여성의 경제활동 참여 욕구 상승",
+      "세탁기, 청소기 등 가전제품 보급으로 가사 노동시간 단축 (시간의 기회비용 감소)",
+      "인구 증가에 따른 경제활동인구 확충",
+      "생산물 시장에서 커피 가격의 하락"
+    ],
+    "a": 3,
+    "h": "커피 가격 하락은 노동'수요'곡선을 왼쪽으로 이동시키는 요인이며 노동'공급'과는 직접 관계가 없습니다.",
+    "e": "정답은 ④입니다. 생산물 가격 하락은 기업의 노동수요곡선을 왼쪽으로 이동시키는 요인입니다. ① 여성 참여 증가, ② 가전제품 보급으로 가사시간 단축, ③ 인구 증가는 모두 노동공급곡선을 오른쪽으로 이동시킵니다."
+  },
+  {
+    "type": "개념확인",
+    "q": "마찰이 없는 완전경쟁 노동시장의 균형과 자동 조정 메커니즘에 대한 설명으로 옳은 것은? [교재 p.210-211, 워크북 p.123]",
+    "o": [
+      "시장임금이 균형임금보다 높으면 초과수요가 발생하여 임금이 더욱 상승한다.",
+      "시장임금이 균형임금보다 높으면 초과공급(실업)이 발생하여 구직자 간 경쟁으로 임금이 하락한다.",
+      "시장임금이 균형임금보다 낮으면 초과공급이 발생하여 고용량이 0이 된다.",
+      "노동시장의 균형점은 수없이 많이 존재한다."
+    ],
+    "a": 1,
+    "h": "임금이 균형보다 높으면 일하려는 노동자(공급)가 기업(수요)보다 많아 초과공급이 발생하고 임금이 하락 압력을 받습니다.",
+    "e": "정답은 ②입니다. 시장임금이 균형임금보다 높은 불균형 상태에서는 노동의 초과공급(실업)이 발생하여, 일자리를 구하려는 노동자들의 경쟁으로 임금이 균형 수준까지 하락하며 자동적으로 균형을 회복합니다."
+  },
+  {
+    "type": "개념확인",
+    "q": "노동시장이 자동적으로 균형에 도달한다고 가정하는 '마찰이 없는 시장'의 3가지 핵심 가정이 아닌 것은? [교재 p.212-213, 워크북 p.126]",
+    "o": [
+      "모든 참가자가 완벽한 정보를 가지고 있다 (완전정보).",
+      "기업이 필요에 따라 자유롭게 고용하고 해고할 수 있다 (자유로운 고용과 해고).",
+      "시장 상황에 따라 임금이 자유롭게 즉각 조정된다 (임금의 신축성).",
+      "정부가 최저임금을 설정하여 임금 하락을 법으로 전면 차단한다."
+    ],
+    "a": 3,
+    "h": "최저임금제도는 임금의 신축적 조정을 방해하는 대표적인 제도적 마찰(경직성) 요인입니다.",
+    "e": "정답은 ④입니다. 마찰이 없는 경제모형의 3대 가정은 ① 완전정보, ② 자유로운 고용과 해고, ③ 임금의 자유로운 변동(신축성)입니다. 최저임금제도는 경직적 임금을 유발하는 현실의 마찰 요인입니다."
+  },
+  {
+    "type": "개념확인",
+    "q": "현실 노동시장의 불완전정보로 인해 구직자와 고용주가 적합한 일자리를 찾고 검증하는 '직장 탐색(job search)' 과정에서 필연적으로 발생하는 실업은? [교재 p.212-213, 워크북 p.125]",
+    "o": [
+      "경기적 실업",
+      "마찰적 실업",
+      "효율임금 실업",
+      "기술적 실업"
+    ],
+    "a": 1,
+    "h": "정보 불완전성으로 인해 직장을 옮기거나 찾는 데 시간이 소요되면서 발생하는 일시적 실업입니다.",
+    "e": "정답은 ②입니다. 불완전정보 상황에서 구직자가 자신의 능력과 조건에 맞는 일자리를 탐색하는 동안 소요되는 시간 때문에 발생하는 실업이 바로 '마찰적 실업'입니다."
+  },
+  {
+    "type": "개념확인",
+    "q": "시장임금이 균형임금보다 높은 수준에서 고정되어 하락하지 않는 '임금의 하방경직성(downward wage rigidity)'이 유발하는 경제적 결과는? [교재 p.213-214, 워크북 p.124, p.130]",
+    "o": [
+      "노동시장의 초과수요 및 구인난",
+      "노동시장의 초과공급 및 비자발적 실업",
+      "자연실업률의 0% 축소",
+      "모든 실업자의 즉시 완벽 취업"
+    ],
+    "a": 1,
+    "h": "균형보다 높은 임금 수준에서는 노동공급이 노동수요를 초과하여 비자발적 실업이 발생합니다.",
+    "e": "정답은 ②입니다. 임금이 균형 수준 이하로 떨어지지 않는 하방경직성이 존재하면 노동의 초과공급이 해소되지 못하고, 현재 임금에서 일할 의사가 있음에도 일자리를 못 구하는 '비자발적 실업(구조적 실업)'이 발생합니다."
+  },
+  {
+    "type": "개념확인",
+    "q": "기업이 노동시장의 균형임금보다 높은 임금을 자발적으로 지급하는 '효율임금가설(efficiency wage hypothesis)'의 원인 3가지에 해당하지 않는 것은? [교재 p.214-215, 워크북 p.124, p.130]",
+    "o": [
+      "근무 중 노동자의 태만(shirking) 방지",
+      "이직률 감소를 통한 채용·교육비용 절감 및 숙련 유지",
+      "역선택(adverse selection) 방지로 생산성이 높은 우수 인재 유치",
+      "노동조합과의 합의를 통한 법적 최저임금 준수 의무"
+    ],
+    "a": 3,
+    "h": "효율임금은 기업이 생산성 향상을 위해 자발적으로 선택하는 내부 결정이며, 법적 강제나 노조 의무가 아닙니다.",
+    "e": "정답은 ④입니다. 효율임금은 기업이 생산성을 올리기 위해 '자발적으로' 고임금을 선택하는 것입니다. 그 이유 3가지는 ① 노동자 태만 방지, ② 이직률 감소(퇴사 방지), ③ 역선택 방지(우수인재 유치)입니다."
+  },
+  {
+    "type": "비교·분석",
+    "q": "임금 하방경직성을 유발하는 요인 중 최저임금제 및 노동조합과 효율임금가설의 차이점으로 가장 적절한 것은? [교재 p.214-215, 워크북 p.124]",
+    "o": [
+      "최저임금과 노동조합은 비자발적 외부 제약이며, 효율임금은 기업의 자발적 내부 이윤극대화 선택이다.",
+      "최저임금은 임금을 낮추는 역할을 하고, 효율임금은 임금을 0으로 만든다.",
+      "두 요인 모두 법으로 지정된 동일한 조세 제도이다.",
+      "효율임금은 실업을 완벽히 제거하지만 노동조합은 실업을 유발한다."
+    ],
+    "a": 0,
+    "h": "최저임금·노조는 외부의 법적/집단적 강제이고, 효율임금은 기업 스스로 생산성을 높이려 부과하는 고임금입니다.",
+    "e": "정답은 ①입니다. 최저임금제와 노동조합은 기업 입장에서 어쩔 수 없이 지켜야 하는 '비자발적 외부 제약'인 반면, 효율임금은 노동자 생산성을 높여 이윤을 극대화하려는 기업의 '자발적 내부 선택'입니다."
+  },
+  {
+    "type": "그래프·표 해석",
+    "q": "경기 수축으로 인해 기업의 노동수요가 감소할 때, 임금의 하방경직성이 존재하는 경우(A)와 임금이 완전히 신축적인 경우(B)의 고용 감소폭 비교로 옳은 것은? [교재 p.216-217, 워크북 p.130-131]",
+    "o": [
+      "경직적인 경우(A)의 고용 감소폭이 신축적인 경우(B)보다 더 크다.",
+      "신축적인 경우(B)의 고용 감소폭이 경직적인 경우(A)보다 더 크다.",
+      "두 경우 모두 고용 감소폭이 완벽히 동일하다.",
+      "임금 경직성은 고용량 변화에 아무런 영향을 주지 않는다."
+    ],
+    "a": 0,
+    "h": "임금이 신축적이면 임금이 하락하여 고용 감소를 완화해주지만, 경직적이면 임금이 떨어지지 않아 고용이 대폭 줄어듭니다.",
+    "e": "정답은 ①입니다. 노동수요 감소 시 임금이 신축적이면 임금 하락을 통해 고용 감소가 일부분 상쇄되지만, 임금이 경직적이면 높은 임금을 유지하므로 기업이 고용을 대폭 감축하게 되어 고용 감소폭(실업)이 훨씬 커집니다."
+  },
+  {
+    "type": "개념확인",
+    "q": "잠재생산량(potential output)과 실제 총생산 간의 차이를 나타내는 총생산 갭(output gap)의 정의 및 수식은? [교재 p.217-218, 워크북 p.124]",
+    "o": [
+      "총생산 갭 = 실제 총생산 - 잠재생산량",
+      "총생산 갭 = 잠재생산량 - 실질 GDP",
+      "총생산 갭 = 실제 실업률 - 자연실업률",
+      "총생산 갭 = 명목 GDP / 실질 GDP × 100"
+    ],
+    "a": 0,
+    "h": "실제 달성한 총생산에서 완전고용 시의 잠재생산량을 뺀 값입니다.",
+    "e": "정답은 ①입니다. 총생산 갭(Output Gap)은 실제 총생산에서 경제가 완전고용 상태일 때 달성 가능한 잠재생산량을 뺀 값(실제 총생산 - 잠재생산량)입니다."
+  },
+  {
+    "type": "내용이해",
+    "q": "실제 총생산이 잠재생산량보다 큰 경우(양의 총생산 갭)와 관련된 상황으로 가장 적절한 것은? [교재 p.218, 워크북 p.131]",
+    "o": [
+      "경기가 수축하여 실제 실업률이 자연실업률보다 높다.",
+      "경기 호황기로서 생산활동이 활발하여 실제 실업률이 자연실업률보다 낮다 (경기적 실업이 음수).",
+      "경기가 불황에 빠져 경기적 실업이 급증한다.",
+      "자연실업률이 100%에 도달한다."
+    ],
+    "a": 1,
+    "h": "실제 생산이 잠재생산량을 초과하는 호황기에는 생산요소 채용이 활발해져 실제 실업률이 자연실업률 아래로 떨어집니다.",
+    "e": "정답은 ②입니다. 실제 총생산이 잠재생산량보다 크면(양의 총생산 갭) 경제가 호황 상태임을 뜻하며, 기업의 고용 증가로 인해 실제 실업률은 자연실업률보다 낮아집니다(경기적 실업 < 0)."
+  },
+  {
+    "type": "개념확인",
+    "q": "미국의 경제학자 아서 오쿤이 발견한 '오쿤의 법칙(Okun's Law)'의 2가지 핵심 특징은? [교재 p.218-219, 워크북 p.125-126]",
+    "o": [
+      "실업률과 총생산 간의 양(+)의 관계, 실업률 변동 폭이 총생산 갭 변화보다 매우 큼",
+      "실업률과 총생산 간의 음(-)의 관계, 실업률 변동 폭이 총생산 갭 변화에 비해 상대적으로 작음",
+      "실업률과 물가상승률 간의 수직선 관계, 총생산 갭과 독립적임",
+      "실업률과 지체시간 간의 완벽한 비례 관계, 오차 범위 0%"
+    ],
+    "a": 1,
+    "h": "총생산이 늘면 실업률은 줄어드는 음(-)의 관계이며, 기업의 노동시간 조정 등으로 실업률 반응폭은 생산 갭 변화보다 작습니다.",
+    "e": "정답은 ②입니다. 오쿤의 법칙은 ① 실업률과 총생산 간에 음(-)의 관계가 존재하고, ② 실업률의 변동 폭이 총생산 갭의 변화 폭보다 상대적으로 작게 나타난다는 특징을 갖습니다."
+  },
+  {
+    "type": "내용이해",
+    "q": "오쿤의 법칙에서 실업률의 변동 폭이 총생산 갭의 변화 폭에 비해 상대적으로 작게 나타나는 원인 2가지는? [교재 p.219, 워크북 p.132]",
+    "o": [
+      "기업이 고용 인원 외에 노동시간도 동시에 조정하고, 경기 둔화 시 구직단념자가 늘어 실업자 통계에서 제외되기 때문",
+      "모든 기업이 해고를 법으로 금지당하고, 물가가 지속적으로 하락하기 때문",
+      "자연실업률이 0%로 동결되고 인구 수량이 급감하기 때문",
+      "실업률 측정 시 노동가능인구 전체를 분모로 쓰기 때문"
+    ],
+    "a": 0,
+    "h": "생산 조절 시 근로자의 일하는 시간(잔업 등)을 함께 조절하며, 불황기 구직포기자가 비경제활동인구로 빠지기 때문입니다.",
+    "e": "정답은 ①입니다. 기업은 생산량 조정 시 고용 인원과 노동시간을 함께 조정하며, 경기가 둔화되면 구직을 포기한 구직단념자가 비경제활동인구로 분류되어 실업률 상승이 제한되므로 실업률 변동 폭이 생산 갭보다 작게 나타납니다."
+  },
+  {
+    "type": "내용이해",
+    "q": "자연실업률이 높은 경제가 겪게 되는 사회경제적 비효율성 및 문제점으로 옳지 않은 것은? [교재 p.220, 워크북 p.124, p.131]",
+    "o": [
+      "노동이라는 핵심 생산요소가 충분히 활용되지 못해 경제 전체의 생산 잠재력이 저하된다.",
+      "장기 실업으로 인한 소득 손실과 직업 기술 퇴화로 인적자본이 감소한다.",
+      "사회적 불안정이 고조된다.",
+      "자연실업률이 높을수록 경제 전체의 파레토 효율성과 사회적 후생이 극대화된다."
+    ],
+    "a": 3,
+    "h": "자연실업률이 높다는 것은 마찰적·구조적 실업으로 자원이 낭비되는 것이므로 결코 사회적 최적이나 효율적 상태가 아닙니다.",
+    "e": "정답은 ④입니다. 자연실업률은 경제가 장기적으로 도달하는 실업 수준일 뿐, 사회적으로 바람직하거나 효율적인 수준을 의미하지 않습니다. 높은 자연실업률은 자원 낭비, 생산 잠재력 저하, 인적자본 훼손 등 비효율성을 초래합니다."
+  },
+  {
+    "type": "개념확인",
+    "q": "공식 실업률의 한계를 보완하기 위해 통계청이 발표하는 고용보조지표 중 '고용보조지표 3(확장실업률)'의 계산 수식은? [교재 p.221-222, 워크북 p.124]",
+    "o": [
+      "(실업자 + 시간 관련 추가취업가능자 + 잠재경제활동인구) ÷ 확장경제활동인구 × 100(%)",
+      "(실업자 + 구직단념자) ÷ 15세 이상 인구 × 100(%)",
+      "(취업자 - 실업자) ÷ 경제활동인구 × 100(%)",
+      "실업자 ÷ (취업자 + 비경제활동인구) × 100(%)"
+    ],
+    "a": 0,
+    "h": "체감 실업률을 가장 잘 반영하는 고용보조지표3은 추가취업가능자와 잠재구직자까지 분자에 포함하고 확장경제활동인구를 분모로 합니다.",
+    "e": "정답은 ①입니다. 고용보조지표3(확장실업률) = (실업자 + 시간 관련 추가취업가능자 + 잠재경제활동인구) ÷ 확장경제활동인구 × 100(%) 입니다."
+  },
+  {
+    "type": "개념확인",
+    "q": "우리나라 경제활동인구 조사에서 '취업자'로 인정되는 기준으로 올바른 것은? [교재 p.197-198, 워크북 p.122]",
+    "o": [
+      "매월 15일이 속한 일주일 동안 수입을 목적으로 1시간 이상 일한 사람 또는 주당 18시간 이상 일한 무급가족종사자",
+      "주당 최소 40시간 이상 전일제로 일하고 200만 원 이상의 월급을 받은 사람만 인정",
+      "지난 4주간 직장을 찾았으나 아직 일자리를 구하지 못한 사람",
+      "가사노동이나 자녀 육아에 주당 30시간 이상 전념한 주부"
+    ],
+    "a": 0,
+    "h": "조사 대상 일주일간 수입 목적 1시간 이상 일한 사람, 일시 휴직자, 주당 18시간 이상 무급가족종사자가 취업자입니다.",
+    "e": "정답은 ①입니다. 취업자는 매월 15일이 포함된 일주일 동안 수입 목적으로 1시간 이상 일한 사람이며, 주당 18시간 이상 무급으로 일한 무급가족종사자와 일시 휴직자도 포함됩니다."
+  },
+  {
+    "type": "내용이해",
+    "q": "1990년대 이후 여성의 경제활동 참여 욕구 증가 및 가전제품 보급으로 가사 노동시간이 단축된 현상이 노동시장에 미친 영향은? [교재 p.209, 워크북 p.125]",
+    "o": [
+      "가사 노동의 기회비용이 감소하여 노동공급곡선이 오른쪽으로 이동했다.",
+      "노동의 기회비용이 상승하여 노동공급곡선이 왼쪽으로 이동했다.",
+      "기업의 노동수요곡선이 왼쪽으로 이동하여 최저임금이 인하되었다.",
+      "노동시장의 균형 임금이 폭등하였다."
+    ],
+    "a": 0,
+    "h": "가전제품 보급 등으로 가사 노동시간이 단축되면 유급 노동의 기회비용이 줄어들어 노동 공급이 증가(오른쪽 이동)합니다.",
+    "e": "정답은 ①입니다. 가전제품 보급으로 가사활동의 시간 부담(기회비용)이 줄어들고 여성의 일하고자 하는 욕구가 커지면서 노동공급이 증가하여 노동공급곡선이 오른쪽으로 이동하였습니다."
+  },
+  {
+    "type": "내용이해",
+    "q": "정부가 자연실업률을 낮추기 위해 취할 수 있는 마찰적 실업 감축 정책과 구조적 실업 감축 정책의 연결로 가장 적절한 것은? [교재 p.200, p.220, 워크북 p.124]",
+    "o": [
+      "마찰적 실업 - 고용센터를 통한 정보 제공 및 매칭 개선 / 구조적 실업 - 직업능력개발 훈련 및 노동시장 유연성 제고",
+      "마찰적 실업 - 최저임금 대폭 인상 / 구조적 실업 - 실업급여 완전 폐지",
+      "마찰적 실업 - 신규 기계 도입 금지 / 구조적 실업 - 외국인 근로자 전면 배제",
+      "마찰적 실업 - 법정 통화량 축소 / 구조적 실업 - 경기 부양용 소득세 인하"
+    ],
+    "a": 0,
+    "h": "정보 부족으로 인한 마찰적 실업은 고용 정보망 제공으로, 기술 미스매치에 의한 구조적 실업은 재교육 및 직업훈련으로 해소합니다.",
+    "e": "정답은 ①입니다. 마찰적 실업을 줄이기 위해서는 고용센터를 통해 일자리 정보를 효율적으로 제공해야 하며, 구조적 실업을 줄이기 위해서는 신산업에 필요한 직업능력개발 훈련과 노동시장 유연성 제고 정책을 시행해야 합니다." 
+        }
+    ];
+</script>
+
+<!-- ④ 프로그램 본체: 수정하지 마세요. -->
+<script>
+    var questions = [];
+    var curIdx = 0;
+    var wrongCount = 0;
+
+    document.title = '경제학의 이해 퀴즈 [제' + LECTURE.no + '강]';
+    document.getElementById('lecture-title').textContent = '제' + LECTURE.no + '강: ' + LECTURE.title;
+
+    /* ---------- 데이터 검사 ---------- */
+    function validateQuizData(data) {
+        var errors = [];
+        var warnings = [];
+        var valid = [];
+
+        if (!Array.isArray(data) || data.length === 0) {
+            errors.push({ tag: '전체', text: 'quizData가 비어 있거나 배열([ ])이 아닙니다.' });
+            return { errors: errors, warnings: warnings, valid: valid };
+        }
+
+        data.forEach(function (item, i) {
+            var tag = 'Q' + (i + 1);
+            var problems = [];
+
+            if (!item || typeof item !== 'object') {
+                problems.push('문제가 { } 형식이 아닙니다.');
+            } else {
+                if (typeof item.q !== 'string' || !item.q.trim()) {
+                    problems.push('q(질문)가 없거나 비어 있습니다.');
+                }
+
+                var oOk = Array.isArray(item.o);
+                if (!oOk) {
+                    problems.push('o(보기)가 배열([ ])이 아닙니다.');
+                } else {
+                    if (item.o.length < 2) {
+                        problems.push('보기가 ' + item.o.length + '개뿐입니다. 2개 이상 필요합니다.');
+                    }
+                    var bad = item.o.some(function (x) { return typeof x !== 'string' || !x.trim(); });
+                    if (bad) {
+                        problems.push('보기 중에 비어 있거나 글자가 아닌 항목이 있습니다.');
+                    } else {
+                        var uniq = {};
+                        item.o.forEach(function (x) { uniq[x.trim()] = true; });
+                        if (Object.keys(uniq).length !== item.o.length) {
+                            problems.push('똑같은 보기가 2개 이상 있습니다.');
+                        }
+                    }
+                }
+
+                if (typeof item.a === 'string') {
+                    problems.push('a(정답 번호)가 따옴표로 감싸져 있습니다("' + item.a + '"). 따옴표 없는 숫자로 바꾸세요.');
+                } else if (!Number.isInteger(item.a)) {
+                    problems.push('a(정답 번호)가 없거나 숫자가 아닙니다.');
+                } else if (oOk && (item.a < 0 || item.a >= item.o.length)) {
+                    if (item.a === item.o.length) {
+                        problems.push('a가 ' + item.a + '입니다. 번호는 0부터 세므로 보기가 ' + item.o.length + '개면 0~' + (item.o.length - 1) + ' 중 하나여야 합니다. 1부터 센 것 같아요(' + item.a + ' → ' + (item.a - 1) + ').');
+                    } else {
+                        problems.push('a가 ' + item.a + '로 보기 범위(0~' + (item.o.length - 1) + ')를 벗어났습니다.');
+                    }
+                }
+
+                if (typeof item.h !== 'string' || !item.h.trim()) {
+                    problems.push('h(힌트)가 없거나 비어 있습니다.');
+                }
+                if (typeof item.e !== 'string' || !item.e.trim()) {
+                    problems.push('e(해설)가 없거나 비어 있습니다.');
+                }
+            }
+
+            if (problems.length) {
+                problems.forEach(function (t) { errors.push({ tag: tag, text: t }); });
+            } else {
+                valid.push(item);
+            }
+        });
+
+        
+
+        return { errors: errors, warnings: warnings, valid: valid };
+    }
+
+    /* ---------- 검사 결과 화면 ---------- */
+    function showProblemScreen(opts) {
+        document.getElementById('quiz-screen').style.display = 'none';
+        document.getElementById('problem-screen').style.display = 'block';
+        document.getElementById('problem-title').textContent = opts.title;
+        document.getElementById('problem-summary').textContent = opts.summary;
+
+        var list = document.getElementById('problem-list');
+        list.innerHTML = '';
+        opts.items.forEach(function (it) {
+            var li = document.createElement('li');
+            if (it.warn) li.className = 'warn';
+            var tag = document.createElement('span');
+            tag.className = 'tag';
+            tag.textContent = it.tag;
+            var txt = document.createElement('span');
+            txt.textContent = it.text;
+            li.appendChild(tag);
+            li.appendChild(txt);
+            list.appendChild(li);
+        });
+
+        var tips = document.getElementById('problem-tips');
+        tips.innerHTML = '';
+        if (opts.tips && opts.tips.length) {
+            tips.appendChild(document.createTextNode('자주 생기는 원인'));
+            var ul = document.createElement('ul');
+            opts.tips.forEach(function (t) {
+                var li = document.createElement('li');
+                li.textContent = t;
+                ul.appendChild(li);
+            });
+            tips.appendChild(ul);
+            tips.style.display = 'block';
+        } else {
+            tips.style.display = 'none';
+        }
+
+        var btn = document.getElementById('partial-btn');
+        if (opts.buttonText) {
+            btn.textContent = opts.buttonText;
+            btn.style.display = 'block';
+            btn.onclick = opts.onButton;
+        } else {
+            btn.style.display = 'none';
+        }
+    }
+
+    function startQuiz(list) {
+        questions = list;
+        curIdx = 0;
+        document.getElementById('problem-screen').style.display = 'none';
+        document.getElementById('quiz-screen').style.display = 'block';
+        loadQuestion();
+    }
+
+    function init() {
+        // 데이터 문법 오류: ③ 블록이 아예 실행되지 못한 경우
+        if (typeof quizData === 'undefined') {
+            var items = window.__dataErrors.map(function (er) {
+                return { tag: er.line ? ('약 ' + er.line + '줄') : '오류', text: er.msg };
+            });
+            if (!items.length) items.push({ tag: '오류', text: 'quizData를 찾을 수 없습니다. const quizData = [ ... ]; 형태가 맞는지 확인하세요.' });
+            showProblemScreen({
+                title: '⚠️ 퀴즈 데이터를 읽지 못했어요',
+                summary: '데이터 부분에 문법 오류가 있어서 프로그램이 멈췄습니다. 아래 줄 근처를 확인하세요.',
+                items: items,
+                tips: [
+                    '문장 안에 큰따옴표(")가 들어 있음 → 작은따옴표(\')로 바꾸기',
+                    '문제와 문제 사이 쉼표(,) 빠짐, 또는 맨 끝의 ]; 가 지워짐',
+                    '문장 한가운데에서 줄이 바뀜 (한 문장은 한 줄로)',
+                    '붙여넣은 글에 // 가 포함되어 뒷부분이 주석 처리됨'
+                ]
+            });
+            return;
+        }
+
+        var result = validateQuizData(quizData);
+
+        if (result.errors.length === 0 && result.warnings.length === 0) {
+            startQuiz(result.valid);
+            return;
+        }
+
+        var items = result.errors.map(function (er) { return { tag: er.tag, text: er.text }; })
+            .concat(result.warnings.map(function (w) { return { tag: w.tag, text: w.text, warn: true }; }));
+
+        var badCount = (Array.isArray(quizData) ? quizData.length : 0) - result.valid.length;
+        var hasErrors = result.errors.length > 0;
+
+        showProblemScreen({
+            title: hasErrors ? '⚠️ 고칠 곳이 ' + result.errors.length + '군데 있어요' : '확인해 볼 곳이 있어요',
+            summary: !hasErrors
+                ? '오류는 아니지만 한 번 확인해 보세요.'
+                : (badCount > 0
+                    ? '전체 ' + quizData.length + '문제 중 ' + badCount + '문제에 문제가 있습니다. 데이터를 고치고 새로고침하세요.'
+                    : '퀴즈 데이터를 확인하고 새로고침하세요.'),
+            items: items,
+            tips: hasErrors ? [
+                '정답 번호 a는 따옴표 없는 숫자이고, 첫 번째 보기가 0입니다',
+                '문제마다 type, q, o, a, h, e 가 모두 있어야 합니다'
+            ] : null,
+            buttonText: result.valid.length > 0
+                ? (hasErrors ? '오류 없는 ' + result.valid.length + '문제만 먼저 풀기' : '그대로 시작하기')
+                : null,
+            onButton: function () { startQuiz(result.valid); }
+        });
+    }
+
+    /* ---------- 퀴즈 진행 ---------- */
+    function loadQuestion() {
+        wrongCount = 0;
+        var q = questions[curIdx];
+
+        document.getElementById('progress-text').textContent = (curIdx + 1) + ' / ' + questions.length;
+        document.getElementById('question-type').textContent = q.type || '일반문제';
+        document.getElementById('question-text').textContent = 'Q' + (curIdx + 1) + '. ' + q.q;
+
+        var container = document.getElementById('options-container');
+        container.innerHTML = '';
+        q.o.forEach(function (opt, idx) {
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'option-btn';
+            btn.textContent = opt;
+            btn.onclick = function () { checkAnswer(idx, btn); };
+            container.appendChild(btn);
+        });
+
+        document.getElementById('hint-box').style.display = 'none';
+        document.getElementById('exp-box').style.display = 'none';
+        document.getElementById('next-btn').style.display = 'none';
+    }
+
+    function checkAnswer(idx, btn) {
+        var q = questions[curIdx];
+        var allBtns = document.querySelectorAll('.option-btn');
+
+        if (idx === q.a) {
+            btn.classList.add('correct');
+            allBtns.forEach(function (b) { b.style.pointerEvents = 'none'; });
+            showExplanation();
+        } else {
+            wrongCount++;
+            btn.classList.add('wrong');
+            btn.style.pointerEvents = 'none';
+
+            if (wrongCount === 1) {
+                document.getElementById('hint-text').textContent = q.h;
+                document.getElementById('hint-box').style.display = 'block';
+            } else {
+                allBtns[q.a].classList.add('correct');
+                allBtns.forEach(function (b) { b.style.pointerEvents = 'none'; });
+                showExplanation();
+            }
+        }
+    }
+
+    function showExplanation() {
+        var q = questions[curIdx];
+        document.getElementById('exp-text').textContent = q.e;
+        document.getElementById('exp-box').style.display = 'block';
+        document.getElementById('next-btn').style.display = 'block';
+    }
+
+    function nextQuestion() {
+        curIdx++;
+        if (curIdx < questions.length) {
+            loadQuestion();
+        } else {
+            document.getElementById('quiz-screen').style.display = 'none';
+            document.getElementById('result-screen').style.display = 'block';
+            document.getElementById('result-msg').textContent = '모든 학습을 완료하셨습니다. 진짜 수고 많이 하셨습니다, 학우님! A+ 당근 🥕';
+        }
+    }
+
+    init();
+</script>
+</body>
+</html>

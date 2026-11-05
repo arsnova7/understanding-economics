@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>경제학의 이해 퀴즈</title>
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" rel="stylesheet">
+<style>
+    :root {
+        --primary: #b45309;
+        --bg-gray: #f4f6f8;
+        --success: #28a745;
+        --danger: #dc3545;
+    }
+    body { font-family: 'Pretendard', sans-serif; background-color: var(--bg-gray); margin: 0; padding: 20px; display: flex; justify-content: center; min-height: 100vh; }
+    .container { width: 100%; max-width: 700px; }
+    .header { text-align: center; margin-bottom: 20px; }
+    .header h1 { font-size: 1.8rem; color: #14213d; font-weight: 800; margin-bottom: 10px; word-break: keep-all; }
+    .header p { color: #55657d; font-weight: bold; font-size: 1.1rem; margin: 0; }
+
+    .quiz-box { background: white; border-radius: 15px; padding: 30px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+    .q-type { display: inline-block; background: #e0e7f1; color: #14213d; padding: 4px 12px; border-radius: 20px; font-size: 0.85rem; margin-bottom: 15px; font-weight: 700; }
+    #question-text { font-weight: bold; font-size: 1.2rem; margin-bottom: 25px; word-break: keep-all; line-height: 1.4; color: #14213d; }
+
+    .option-btn { width: 100%; text-align: left; padding: 16px; margin: 10px 0; border: 1.5px solid #e0e7f1; border-radius: 10px; background: white; cursor: pointer; font-size: 1.05rem; transition: 0.2s; line-height: 1.4; color: #2f3640; font-weight: 500; font-family: inherit; }
+    .option-btn:hover { background: #fff7ed; border-color: var(--primary); }
+    .option-btn:focus-visible, .btn-next:focus-visible, .result-btn:focus-visible { outline: 3px solid #14213d; outline-offset: 2px; }
+    .option-btn.correct { background: #e6fffa; border-color: var(--success); color: var(--success); font-weight: bold; }
+    .option-btn.wrong { background: #fff5f5; border-color: var(--danger); color: var(--danger); opacity: 0.6; }
+
+    .btn-next { width: 100%; padding: 16px; border-radius: 10px; border: none; background: var(--primary); color: white; font-weight: bold; cursor: pointer; margin-top: 25px; display: none; font-size: 1.1rem; transition: 0.2s; font-family: inherit; }
+    .btn-next:hover { opacity: 0.9; transform: translateY(-2px); }
+
+    .hint-box, .exp-box { padding: 18px; border-radius: 10px; margin-top: 15px; display: none; line-height: 1.6; word-break: keep-all; font-size: 0.95rem; }
+    .hint-box { background: #fffbeb; border: 1px solid #fbd38d; color: #b45309; }
+    .exp-box { background: #f0fdf4; border: 1px solid #bbf7d0; color: #065f46; }
+
+    .result-card { background: white; border-radius: 20px; padding: 40px; text-align: center; display: none; box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
+    .result-btn { width: 100%; padding: 16px; margin: 10px 0; border: 1.5px solid #e0e7f1; border-radius: 10px; background: white; cursor: pointer; font-size: 1.05rem; font-weight: bold; transition: 0.2s; font-family: inherit; }
+    .result-btn:hover { background: #f3f6fa; }
+
+    /* 데이터 검사 결과 화면 */
+    .problem-card { display: none; background: white; border-radius: 15px; padding: 28px; border-left: 6px solid var(--danger); box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+    .problem-card h2 { margin: 0 0 8px; font-size: 1.3rem; color: #14213d; }
+    .problem-card .summary { margin: 0 0 16px; color: #55657d; line-height: 1.6; word-break: keep-all; }
+    .problem-list { list-style: none; margin: 0 0 8px; padding: 0; }
+    .problem-list li { display: flex; gap: 10px; padding: 10px 0; border-top: 1px solid #e0e7f1; line-height: 1.5; word-break: keep-all; }
+    .problem-list .tag { flex: none; min-width: 3.2rem; font-weight: 800; color: var(--danger); }
+    .problem-list .warn .tag { color: var(--primary); }
+    .problem-card .tips { margin: 12px 0 0; padding: 14px; background: #f3f6fa; border-radius: 10px; font-size: 0.92rem; line-height: 1.6; color: #2f3640; word-break: keep-all; }
+    .problem-card .tips ul { margin: 6px 0 0; padding-left: 20px; }
+    #partial-btn { width: 100%; padding: 16px; margin-top: 16px; border: none; border-radius: 10px; background: var(--primary); color: white; font-weight: bold; font-size: 1.05rem; cursor: pointer; font-family: inherit; }
+    #partial-btn:focus-visible { outline: 3px solid #14213d; outline-offset: 2px; }
+</style>
+</head>
+<body>
+<div class="container">
+    <div id="problem-screen" class="problem-card" role="alert">
+        <h2 id="problem-title"></h2>
+        <p id="problem-summary" class="summary"></p>
+        <ul id="problem-list" class="problem-list"></ul>
+        <div id="problem-tips" class="tips"></div>
+        <button id="partial-btn" type="button"></button>
+    </div>
+
+    <div id="quiz-screen">
+        <div class="header">
+            <h1 id="lecture-title"></h1>
+            <p id="progress-text"></p>
+        </div>
+        <div class="quiz-box">
+            <div id="question-type" class="q-type">개념확인</div>
+            <div id="question-text"></div>
+            <div id="options-container"></div>
+
+            <div id="hint-box" class="hint-box">💡 <b>힌트:</b> <span id="hint-text"></span></div>
+            <div id="exp-box" class="exp-box">✅ <b>정답 및 해설:</b> <span id="exp-text"></span></div>
+
+            <button id="next-btn" class="btn-next" type="button" onclick="nextQuestion()">다음 문제로</button>
+        </div>
+    </div>
+
+    <div id="result-screen" class="result-card">
+        <h2>🎊 학습을 마쳤습니다!</h2>
+        <p id="result-msg"></p>
+        <button class="result-btn" type="button" style="background:var(--primary); color:white; border:none;" onclick="location.reload()">🔄 처음부터 다시 풀기</button>
+        <button class="result-btn" type="button" onclick="location.href='index.html'">🏠 목록으로 돌아가기</button>
+    </div>
+</div>
+
+<!-- ① 오류 수집용: 반드시 맨 위(②, ③보다 앞)에 두세요. 수정하지 마세요. -->
+<script>
+    window.__dataErrors = [];
+    window.addEventListener('error', function (e) {
+        window.__dataErrors.push({ msg: e.message, line: e.lineno });
+    });
+</script>
+
+<!-- ② 강의 설정: 새 강의를 만들 때 번호와 제목만 고치세요. -->
+<script>
+    const LECTURE = { no: 12, title: "화폐와 신용" };
+</script>
+
+<!-- ③ 퀴즈 데이터: 노트북LM이 만든 const quizData = [...]; 를 통째로 덮어쓰세요.
+     아래 1문항은 작동 확인용 예시입니다. 덮어쓸 때 이 예시도 같이 지우세요.
+     문제마다 type, q, o, a, h, e 가 모두 있어야 하고, a는 첫 번째 보기가 0입니다. -->
+<script>
+    const quizData = [
+        {
+            "type": "개념확인",
+    "q": "금융과 금융자산에 대한 설명으로 가장 적절한 것은? [교재 p.226-227, 워크북 p.134, p.139]",
+    "o": [
+      "금융거래가 성사되면 자산만 증가하고 부채는 발생하지 않는다.",
+      "소득이 지출보다 큰 주체는 차입자이며, 소득이 지출보다 작은 주체는 대부자이다.",
+      "금융자산은 차입자(발행자)에게는 부채가 되고, 투자자(매입자)에게는 자산이 된다.",
+      "소득보다 지출이 큰 경제주체는 금융시장에 절대로 참여할 수 없다."
+    ],
+    "a": 2,
+    "h": "금융자산(차용증서)은 자금을 빌린 차입자에게는 부채, 자금을 대준 투자자에게는 미래 소득을 받을 자산이 됩니다.",
+    "e": "정답은 ③입니다. 금융자산은 차입자가 자금 획득을 위해 발행하는 계약으로 발행자(차입자)에게는 부채가 되고, 이를 매입한 투자자(대부자)에게는 자산이 됩니다. 금융거래 시 자산과 부채는 항상 동시에 발생합니다."
+  },
+  {
+    "type": "개념확인",
+    "q": "법정화폐(fiat money)와 상품화폐의 차이점 및 현대 화폐 시스템의 특징으로 옳은 것은? [교재 p.228-229, 워크북 p.135, p.139]",
+    "o": [
+      "현대 사회의 법정화폐는 금이나 은과 같은 물리적 상품에 의해 가치가 완벽히 뒷받침된다.",
+      "법정화폐는 자체적인 상품 가치가 없으나 정부의 법률과 공식적 권위에 의해 화폐로 확정된다.",
+      "상품화폐는 가치가 없어 정부가 법으로 가격을 강제 지정한 지폐를 의미한다.",
+      "한국은행권은 법정화폐가 아니므로 거래 시 거부할 수 있다."
+    ],
+    "a": 1,
+    "h": "법정화폐는 금 등 물리적 상품 가치가 없지만, 정부의 법화(法貨) 선언과 신뢰를 바탕으로 통용됩니다.",
+    "e": "정답은 ②입니다. 법정화폐는 금·은 등 물리적 상품으로 가치가 뒷받침되지 않으며 자체 가치도 없지만, 정부의 법률 및 명령(공식적 권위)에 의해 가치가 부여되고 통용되는 화폐입니다."
+  },
+  {
+    "type": "개념확인",
+    "q": "화폐의 3가지 주요 기능에 대한 설명으로 올바르지 않은 것은? [교재 p.227-228, 워크북 p.135, p.140]",
+    "o": [
+      "교환의 매개수단으로서 물물교환의 '필요의 이중일치' 문제를 해결한다.",
+      "가치저장수단으로서 보유한 구매력을 보관하여 미래로 이전할 수 있게 한다.",
+      "계산 단위로서 재화와 서비스의 가치를 측정하고 상대가격을 표현한다.",
+      "가치저장 기능은 오직 화폐만이 가질 수 있는 독점적이고 고유한 특성이다."
+    ],
+    "a": 3,
+    "h": "가치저장 기능은 화폐뿐만 아니라 주식, 부동산, 귀금속 등 모든 자산이 갖는 공통 특성입니다.",
+    "e": "정답은 ④입니다. 가치저장 기능은 화폐뿐만 아니라 주식, 부동산, 채권, 귀금속 등 다른 금융 및 실물 자산들도 함께 수행하는 기능입니다."
+  },
+  {
+    "type": "개념확인",
+    "q": "자산의 '유동성(liquidity)' 개념과 화폐의 관계에 대한 설명으로 가장 적절한 것은? [교재 p.227, 워크북 p.135, p.140]",
+    "o": [
+      "유동성이란 어떤 자산이 재화 및 서비스를 구입하는 데 직접 사용될 수 있는 편리함의 정도이다.",
+      "모든 금융자산 중 채권과 주식이 화폐보다 유동성이 더 높다.",
+      "유동성이 가장 높은 자산일수록 시장 이자율이 매우 높게 지급된다.",
+      "화폐는 금융자산 중 유동성이 가장 낮은 자산에 속한다."
+    ],
+    "a": 0,
+    "h": "화폐는 별도의 현금화 과정 없이 즉시 구매에 사용될 수 있어 유동성이 가장 높은 자산입니다.",
+    "e": "정답은 ①입니다. 유동성은 자산이 재화나 서비스를 구입하는 데 사용될 수 있는 편리함의 정도를 뜻하며, 화폐는 현금화 절차 없이 즉시 거래에 쓰이므로 유동성이 가장 높은 자산입니다."
+  },
+  {
+    "type": "개념확인",
+    "q": "통화지표(본원통화, M1, M2)의 구성 요소 및 특성에 대한 설명으로 옳은 것은? [교재 p.229-230, 워크북 p.135, p.141]",
+    "o": [
+      "본원통화는 민간 보유 현금통화와 은행의 지불준비금(시재금+중앙은행예치금)으로 구성된다.",
+      "M1(협의의 통화)은 M2에 2년 이상 장기 정기예금을 합산한 것이다.",
+      "M2(광의의 통화)에는 결제성예금이 포함되지 않는다.",
+      "결제성예금은 현금통화보다 유동성이 더 높다."
+    ],
+    "a": 0,
+    "h": "본원통화 = 현금통화 + 지불준비금(시재금 + 중앙은행예치금) 입니다.",
+    "e": "정답은 ①입니다. 중앙은행이 공급하는 본원통화는 민간 보유 현금통화와 은행 보유 지불준비금의 합입니다. M1 = 현금통화 + 결제성예금이며, M2 = M1 + 2년 미만 준결제성예금 금융상품입니다."
+  },
+  {
+    "type": "개념확인",
+    "q": "이자율과 화폐수요의 관계 및 화폐수요곡선의 기하학적 형태에 대한 설명으로 옳은 것은? [교재 p.231, 워크북 p.135, p.141-142]",
+    "o": [
+      "이자율이 상승하면 화폐보유의 기회비용이 감소하여 화폐수요가 증가한다.",
+      "이자율과 화폐수요량 사이에는 음(-)의 관계가 존재하여 화폐수요곡선은 우하향한다.",
+      "이자율이 하락하면 이자지급 금융자산의 선호도가 높아져 화폐수요가 감소한다.",
+      "화폐수요곡선은 이자율 변동과 무관한 수직선 형태이다."
+    ],
+    "a": 1,
+    "h": "이자율은 화폐를 보유할 때 포기해야 하는 이자수입(기회비용)이므로, 이자율이 오르면 화폐수요량은 감소합니다.",
+    "e": "정답은 ②입니다. 이자율이 올라가면 이자를 주는 타 금융자산 대신 화폐를 보유할 때 포기해야 하는 기회비용이 커지므로 화폐수요량이 줄어듭니다. 따라서 이자율과 화폐수요는 음(-)의 관계를 가지며 우하향합니다."
+  },
+  {
+    "type": "개념확인",
+    "q": "경제주체가 화폐를 보유하고자 하는 3가지 동기(거래적, 예비적, 투기적 동기)에 대한 설명으로 올바르지 않은 것은? [교재 p.231, 워크북 p.135, p.142]",
+    "o": [
+      "거래적 동기: 일상적인 재화 및 서비스 거래에 사용하기 위해 화폐를 보유함",
+      "예비적 동기: 미래의 예기치 못한 불확실한 지출이나 어려움에 대비해 화폐를 보유함",
+      "투기적 동기: 이자율 변화 등 투자의 관점에서 화폐 보유가 유리하다고 판단해 보유함",
+      "저축적 동기: 미래에 더 높은 이자수입을 올리기 위해 현금 화폐를 보유함"
+    ],
+    "a": 3,
+    "h": "케인스의 전통적 화폐수요 3대 동기는 거래적, 예비적, 투기적 동기이며, 이자수입을 얻으려면 현금이 아닌 금융자산을 보유해야 합니다.",
+    "e": "정답은 ④입니다. 화폐수요의 3대 동기는 거래적, 예비적, 투기적 동기입니다. 현금 화폐 자체는 이자를 발생시키지 않으므로, 이자수입을 원한다면 현금이 아닌 채권 등 이자지급 자산을 보유하는 것이 합리적입니다."
+  },
+  {
+    "type": "개념확인",
+    "q": "중앙은행의 화폐공급 및 화폐시장의 균형이자율 결정 조정 과정에 대한 설명으로 옳은 것은? [교재 p.233-234, 워크북 p.135-136, p.143]",
+    "o": [
+      "중앙은행이 화폐공급을 늘리면 화폐공급곡선이 우측 이동하여 균형이자율이 하락한다.",
+      "시장이자율이 균형이자율보다 높으면 초과화폐수요가 발생하여 이자율이 더욱 상승한다.",
+      "시장이자율이 균형이자율보다 낮으면 초과화폐공급이 발생하여 이자율이 하락한다.",
+      "중앙은행의 화폐공급곡선은 이자율에 따라 우상향하는 완만한 경사를 띤다."
+    ],
+    "a": 0,
+    "h": "중앙은행의 통화공급 증가(우측 이동)는 시중 화폐를 풍부하게 만들어 이자율을 하락시킵니다.",
+    "e": "정답은 ①입니다. 화폐공급곡선은 이자율과 무관한 수직선입니다. 중앙은행이 통화공급을 늘리면 공급곡선이 우측 이동하여 초과화폐공급이 발생하고, 이자율은 하락하게 됩니다."
+  },
+  {
+    "type": "개념확인",
+    "q": "은행의 지불준비금(reserve)과 법정지불준비율에 대한 설명으로 옳지 않은 것은? [교재 p.234-235, 워크북 p.135-136, p.144]",
+    "o": [
+      "지불준비금은 예금주의 인출 요구에 응하기 위해 은행이 보유하는 본원통화이다.",
+      "법정지불준비금은 법 규정에 따라 반드시 중앙은행 예치금 등으로 보유해야 하는 최소 준비금이다.",
+      "지불준비금은 은행의 대차대조표에서 부채로 분류되고 예금주의 자산이 된다.",
+      "법정지불준비율이 높을수록 은행이 대출로 내어줄 수 있는 자금의 규모는 줄어든다."
+    ],
+    "a": 2,
+    "h": "지불준비금은 은행이 보유한 현금/예치금이므로 은행의 자산이며, 중앙은행에게 부채가 됩니다.",
+    "e": "정답은 ③입니다. 지불준비금은 은행이 소유·보유하는 본원통화이므로 은행의 대차대조표상 '자산'에 해당하며, 중앙은행 입장에서는 '부채'가 됩니다."
+  },
+  {
+    "type": "내용이해",
+    "q": "은행의 신용창조(credit creation) 과정과 통화승수(money multiplier)에 대한 설명으로 옳은 것은? [교재 p.235-237, 워크북 p.136, p.144-145]",
+    "o": [
+      "신용창조 과정을 통해 예금통화가 늘어나면 경제 전체의 순자산(부)도 그만큼 실질적으로 증가한다.",
+      "현금통화 보유가 없을 때 통화승수는 법정지불준비율의 역수(1 / z)와 같다.",
+      "지불준비율이 높아질수록 통화승수의 크기는 더욱 커진다.",
+      "신용창조는 대출 시 부채가 발생하지 않는 순수한 자산 창출 과정이다."
+    ],
+    "a": 1,
+    "h": "현금 유출이 없는 단순 모형에서 통화승수 m = 1 / z (지불준비율의 역수) 입니다.",
+    "e": "정답은 ②입니다. 민간의 현금 보유가 없을 때 통화승수는 지불준비율의 역수(1/z)입니다. 신용창조는 대출의 연쇄로 예금통화가 늘어나는 과정일 뿐, 대출마다 부채가 동반되므로 경제 전체의 순자산을 늘리지는 않습니다."
+  },
+  {
+    "type": "계산·적용",
+    "q": "어느 경제에서 중앙은행이 공급한 본원통화가 500억 원이고, 민간의 현금 보유가 없으며 법정지불준비율이 20%(0.2)이다. 신용창조 과정을 거쳐 창출되는 최종 총통화량은 얼마인가? [교재 p.236-237, 워크북 p.144-145]",
+    "o": [
+      "100억 원",
+      "500억 원",
+      "2,500억 원",
+      "10,000억 원"
+    ],
+    "a": 2,
+    "h": "통화승수 = 1 / 0.2 = 5배. 총통화량 = 본원통화(500억) × 통화승수(5)",
+    "e": "정답은 ③입니다. 현금 누출이 없을 때 통화승수 m = 1 / 0.2 = 5 입니다. 따라서 최종 총통화량 M = 本源通貨(B) × m = 500억 원 × 5 = 2,500억 원입니다."
+  },
+  {
+    "type": "개념확인",
+    "q": "화폐수량방정식 M × V ≡ P × Y 에 대한 경제학적 설명으로 옳지 않은 것은? [교재 p.237-238, 워크북 p.136, p.145]",
+    "o": [
+      "M은 통화량, V는 화폐의 유통속도, P는 물가수준, Y는 실질 GDP를 의미한다.",
+      "P × Y는 명목총생산으로 거래를 위해 필요한 총화폐액수를 나타낸다.",
+      "화폐수량방정식은 특정 조건에서만 성립하는 조건부 방정식이 아니라 항상 성립하는 항등식이다.",
+      "화폐의 유통속도(V)가 상승하면 동일한 거래를 처리하기 위해 더 많은 통화량(M)이 필요하다."
+    ],
+    "a": 3,
+    "h": "유통속도(V)가 빨라지면 동일한 화폐가 여러 번 거래에 쓰이므로 필요한 통화량(M)은 줄어듭니다.",
+    "e": "정답은 ④입니다. 화폐 유통속도(V)가 증가하면 동일한 명목 GDP(P×Y)를 거래할 때 화폐가 더 자주 회전하므로 필요한 통화량(M = P×Y / V)은 감소합니다."
+  },
+  {
+    "type": "계산·적용",
+    "q": "화폐수량설에 따라 화폐유통속도가 일정할 때, 화폐공급증가율이 7%이고 실질 경제성장률이 3%라면 이 나라의 인플레이션율(물가상승률)은 얼마인가? [교재 p.238-239, 워크북 p.146]",
+    "o": [
+      "2%",
+      "4%",
+      "7%",
+      "10%"
+    ],
+    "a": 1,
+    "h": "인플레이션율 = 화폐공급증가율 - 경제성장률",
+    "e": "정답은 ②입니다. 화폐수량방정식의 변화율 식에 의해 '인플레이션율 = 화폐공급증가율 - 경제성장률 = 7% - 3% = 4%'가 됩니다."
+  },
+  {
+    "type": "개념확인",
+    "q": "인플레이션이 발생하는 3가지 대표적인 사회적 비용(메뉴비용, 구두창비용, 상대가격 변동성)에 대한 연결로 올바르지 않은 것은? [교재 p.239-240, 워크북 p.136, p.146-147]",
+    "o": [
+      "메뉴비용 - 물가 상승으로 가격표, 카탈로그, 메뉴판 등을 자주 수정할 때 발생하는 직간접 비용",
+      "구두창비용 - 현금 실질가치 하락으로 현금 보유를 줄이고 은행 등 금융기관을 자주 오갈 때 발생하는 거래비용",
+      "상대가격 변동성 - 상품마다 가격 인상 시기와 비율이 달라 자원배분의 효율적 신호 기능을 왜곡하는 비용",
+      "구두창비용 - 인플레이션 발생 시 모든 상품 가격이 동일한 비율로 완벽하게 상승하여 발생하는 비용"
+    ],
+    "a": 3,
+    "h": "인플레이션 시 상품마다 가격 변동 비율이 달라지는 것은 '상대가격 변동성의 증가'에 해당합니다.",
+    "e": "정답은 ④입니다. 모든 상품 가격이 동일한 비율로 오르지 않고 개별 가격 조정 시차가 달라 상대가격이 들쑥날쑥해지는 현상은 '상대가격 변동성 증대'의 비용입니다. 구두창비용은 금융기관 방문에 따른 거래비용입니다."
+  },
+  {
+    "type": "개념확인",
+    "q": "정부의 화폐발행 이득(seigniorage, 세뇨리지)과 '인플레이션 조세'에 대한 설명으로 가장 적절한 것은? [교재 p.240, 워크북 p.136, p.146-147]",
+    "o": [
+      "정부가 화폐를 과도하게 발행하여 지출을 충당하면 장기적으로 물가 상승을 유발한다.",
+      "화폐발행으로 인한 물가 상승은 화폐 보유자의 구매력을 낮추므로 일종의 '인플레이션 조세' 역할을 한다.",
+      "화폐발행 이득은 국세청의 직접적인 명시적 세수 수입을 의미한다.",
+      "정부의 화폐발행은 국민들에게 아무런 경제적 부담을 주지 않는 완벽한 무상 재원이다."
+    ],
+    "a": 1,
+    "h": "정부가 화폐를 찍어 쓰면 물가가 올라 현금을 가진 국민의 구매력을 몰수하는 인플레이션 조세가 발생합니다.",
+    "e": "정답은 ②입니다. 정부가 화폐를 발행하여 재정을 충당하면 통화량 증가로 인플레이션이 유발되며, 이는 현금 보유자의 실질 구매력을 감소시키므로 정부가 과세한 것과 같은 '인플레이션 조세' 효과를 냅니다."
+  },
+  {
+    "type": "개념확인",
+    "q": "금융시장에서 대부자(저축자)와 차입자(지출자)의 소득과 지출 관계에 대한 설명으로 옳은 것은? [교재 p.226, 12강]",
+    "o": [
+      "대부자는 소득 > 지출 (저축 > 0) 상태이며, 차입자는 지출 > 소득 (차입 > 0) 상태이다.",
+      "대부자는 지출이 소득보다 큰 주체이다.",
+      "차입자는 소득에서 지출을 뺀 값이 항상 양수이다.",
+      "금융시스템은 대부자와 차입자의 관계를 차단하는 역할을 한다."
+    ],
+    "a": 0,
+    "h": "저축자(대부자)는 남는 자금(소득>지출)을 빌려주고, 차입자는 부족한 자금(지출>소득)을 빌립니다.",
+    "e": "정답은 ①입니다. 대부자(저축자)는 소득이 지출보다 커서 여유 자금을 저축하는 주체이고, 차입자(지출자)는 지출이 소득보다 커서 자금을 빌리는 주체입니다."
+  },
+  {
+    "type": "내용이해",
+    "q": "화폐가 교환의 매개수단 기능을 수행함으로써 물물교환 경제의 어떠한 비효율성을 극복하게 해주는가? [교재 p.227-228, 12강]",
+    "o": [
+      "자원의 한계생산체감 문제",
+      "서로 상대방의 물건을 원하는 사람이 만나야 하는 '필요의 이중일치' 문제",
+      "정부의 인플레이션 조세 문제",
+      "은행의 인출 부도(bank run) 문제"
+    ],
+    "a": 1,
+    "h": "물물교환에서는 내가 가진 쌀을 주고 내가 원하는 빵을 얻으려면 '쌀을 원하고 빵을 가진 사람'을 직접 찾아야 합니다.",
+    "e": "정답은 ②입니다. 화폐는 모든 재화 및 서비스 거래의 보편적 매개체가 됨으로써, 물물교환 시 두 거래 당사자의 욕구가 일치해야만 교환이 성사되는 '필요의 이중일치(double coincidence of wants)' 문제를 해결합니다."
+  },
+  {
+    "type": "개념확인",
+    "q": "우리나라 「한국은행법」 제47조 및 제48조에 규정된 화폐 발행 및 통용에 관한 내용으로 옳은 것은? [교재 p.229, 12강]",
+    "o": [
+      "화폐의 발행권은 일반 시중은행들이 분면하여 가진다.",
+      "화폐 발행권은 한국은행만이 가지며, 한국은행권은 법화로서 모든 거래에 무제한 통용된다.",
+      "한국은행권은 금으로 교환을 요구할 때만 통용되는 상품화폐이다.",
+      "외국인과의 거래에서는 한국은행권을 사용할 수 없다."
+    ],
+    "a": 1,
+    "h": "한국은행이 화폐 발행 독점권을 가지며 법화(法貨)로서 국가가 무제한 통용을 보장합니다.",
+    "e": "정답은 ②입니다. 한국은행법 제47조에 따라 화폐 발행권은 한국은행이 독점하며, 제48조에 따라 한국은행권은 법화로서 대한민국 내 모든 거래에서 무제한 통용됩니다."
+  },
+  {
+    "type": "비교·분석",
+    "q": "통화지표 중 M1(협의의 통화)에 포함되는 '결제성예금'의 주요 특징은? [교재 p.229-230, 워크북 p.135]",
+    "o": [
+      "만기가 2년 이상이며 인출 시 높은 수수료가 부과된다.",
+      "수시로 입출금이 자유롭고 수표 발행이 가능하여 현금통화에 준하는 높은 유동성을 갖는다.",
+      "이자율이 매우 높아 투자 목적 자산으로 분류된다.",
+      "외화로만 환전이 가능한 예금이다."
+    ],
+    "a": 1,
+    "h": "요구불예금 및 수시입출식 예금처럼 언제든 현금처럼 뽑아 쓰거나 지급 수표로 대체할 수 있습니다.",
+    "e": "정답은 ②입니다. M1에 포함되는 결제성예금(요구불예금, 수시입출식 예금 등)은 입출금이 자유롭고 수표 발행 등이 가능하여 현금에 준하는 매우 높은 유동성을 가집니다."
+  },
+  {
+    "type": "내용이해",
+    "q": "포트폴리오 투자 이론에 바탕을 둔 화폐수요 결정 원리에 대한 설명으로 옳은 것은? [교재 p.230-231, 12강]",
+    "o": [
+      "경제주체들은 자신의 자산 전체를 무조건 100% 현금 화폐로만 보유한다.",
+      "위험을 줄이고 투자수익을 높이기 위해 보유 자산을 화폐, 주식, 채권 등 다양한 자산으로 분산 보유한다.",
+      "화폐는 모든 자산 중 위험이 가장 높고 수익률도 가장 높은 자산이다.",
+      "포트폴리오 투자 시 화폐를 보유하는 것은 위험을 증가시킨다."
+    ],
+    "a": 1,
+    "h": "화폐는 수익률은 낮으나 위험이 없는 유동 자산으로서 분산 투자의 한 축을 담당합니다.",
+    "e": "정답은 ②입니다. 경제주체들은 위험 축소와 수익 극대화를 위해 포트폴리오를 구성하며, 화폐는 수익률(이자)은 거의 없으나 유동성이 높고 위험이 없는 자산으로서 전체 자산의 일부로 분산 보유됩니다."
+  },
+  {
+    "type": "내용이해",
+    "q": "이자율 이외에 화폐수요곡선 자체를 이동시키는 요인들과 그 영향에 대한 연결로 올바른 것은? [교재 p.232, 12강]",
+    "o": [
+      "물가 상승 → 거래액 증가 → 화폐수요 증가 (우측 이동)",
+      "물가상승률 상승 → 화폐 구매력 하락 → 화폐수요 증가 (우측 이동)",
+      "국민소득 증가 → 경제적 거래 감소 → 화폐수요 감소 (좌측 이동)",
+      "국민소득 감소 → 화폐수요 증가 (우측 이동)"
+    ],
+    "a": 0,
+    "h": "물가가 오르면 동일한 물건을 살 때 더 많은 화폐가 필요하므로 거래적 화폐수요가 늘어납니다.",
+    "e": "정답은 ①입니다. 물가가 오르거나 국민소득이 증가하면 일상 거래액이 늘어 화폐수요곡선이 우측 이동합니다. 반면, 물가상승률(인플레이션율)이 높아지면 화폐 가치 하락에 대비해 화폐를 처분하므로 화폐수요가 줄어듭니다."
+  },
+  {
+    "type": "그래프·표 해석",
+    "q": "화폐시장에서 시장이자율이 균형이자율보다 높은 상태(r > r*)에 있을 때 일어나는 조정 과정은? [교재 p.233, 워크북 p.143]",
+    "o": [
+      "초과화폐수요가 발생하여 사람들이 자금을 차입하려 하므로 이자율이 더욱 상승한다.",
+      "초과화폐공급이 발생하여 사람들이 남는 자금을 대부하려 하므로 이자율이 하락하여 균형에 도달한다.",
+      "중앙은행이 화폐공급을 즉시 0으로 줄인다.",
+      "화폐시장의 균형은 조정되지 않고 이자율이 영구히 고정된다."
+    ],
+    "a": 1,
+    "h": "이자율이 균형보다 높으면 화폐보유 기회비용이 커서 화폐수요가 감소하므로 초과화폐공급이 생겨 이자율이 떨어집니다.",
+    "e": "정답은 ②입니다. 이자율이 균형보다 높으면 이자수입을 얻고자 자금을 빌려주려는(대부) 주체가 늘어나 초과화폐공급이 발생하고, 대부자 간 경쟁으로 이자율이 균형 수준까지 하락하게 됩니다."
+  },
+  {
+    "type": "계산·적용",
+    "q": "어느 경제의 시중은행 법정지불준비율이 5%(0.05)로 설정되어 있고 민간의 현금 보유가 없다. 중앙은행이 본원통화 100억 원을 신규 공급했을 때 창출되는 최대 통화승수와 총통화량은? [교재 p.236, 12강]",
+    "o": [
+      "통화승수 5배, 총통화량 500억 원",
+      "통화승수 10배, 총통화량 1,000억 원",
+      "통화승수 20배, 총통화량 2,000억 원",
+      "통화승수 50배, 총통화량 5,000억 원"
+    ],
+    "a": 2,
+    "h": "통화승수 m = 1 / 0.05 = 20배. 총통화량 = 100억 × 20 = 2,000억 원",
+    "e": "정답은 ③입니다. 지불준비율 z = 0.05일 때 통화승수 m = 1 / 0.05 = 20 입니다. 따라서 본원통화 100억 원 투입 시 총통화량은 100억 × 20 = 2,000억 원이 됩니다."
+  },
+  {
+    "type": "내용이해",
+    "q": "은행의 신용창조를 통해 예금통화가 수 배로 증가함에도 불구하고, 이 과정이 경제 전체의 실질적 순자산(부)을 늘리지 못하는 이유는? [교재 p.236, 워크북 p.145]",
+    "o": [
+      "모든 대출금에는 동액의 채무(부채)가 동시에 발생하여 자산과 부채가 상쇄되기 때문",
+      "중앙은행이 예금 통장 발급을 법으로 금지하기 때문",
+      "통화승수가 언제나 1보다 작기 때문",
+      "신용창조가 일어나면 물가가 100% 하락하기 때문"
+    ],
+    "a": 0,
+    "h": "신용창조는 대출의 연쇄 과정이며, 대출을 받는 사람에게는 동액의 부채가 새로 발생합니다.",
+    "e": "정답은 ①입니다. 신용창조 과정은 은행의 대출을 통해 예금이 늘어나는 연쇄 과정일 뿐입니다. 대출이 이루어질 때 차입자에게는 정확히 같은 금액의 부채가 생성되므로 경제 전체의 순자산(자산 - 부채)은 변하지 않습니다."
+  },
+  {
+    "type": "개념확인",
+    "q": "화폐수량설에서 다루는 '화폐의 유통속도(velocity of money, V)'의 경제학적 의미는? [교재 p.237-238, 12강]",
+    "o": [
+      "중앙은행이 화폐를 새로 인쇄하는 속도",
+      "화폐 한 단위가 일정 기간(1년 등) 동안 거래를 실현하기 위해 평균적으로 몇 번 회전(사용)되었는지를 나타내는 수치",
+      "이자율이 변할 때 화폐수요가 변하는 속도",
+      "수출품 거래 시 외화가 환전되는 속도"
+    ],
+    "a": 1,
+    "h": "동일한 지폐 한 장이 1년 동안 몇 사람의 손을 거쳐 명목 GDP 거래에 쓰였는가를 재는 지표입니다.",
+    "e": "정답은 ②입니다. 화폐 유통속도(V)는 화폐 한 단위가 일정 기간 동안 명목 국내총생산(P×Y)을 거래하는 데 평균 몇 번이나 회전하였는가를 나타내는 회전율 지표입니다."
+  },
+  {
+    "type": "내용이해",
+    "q": "화폐수량설이 주는 가장 중요한 장기 거시경제학적 함의는? [교재 p.239, 12강]",
+    "o": [
+      "장기적인 물가 상승(인플레이션)의 가장 근본적인 원인은 통화량의 과도한 증가이다.",
+      "통화량을 늘리면 장기적으로 실질 GDP가 무한히 성장한다.",
+      "통화량 증가는 장기 이자율을 0%로 만든다.",
+      "화폐 유통속도는 매년 폭발적으로 증가한다."
+    ],
+    "a": 0,
+    "h": "장기적으로 실질 생산량과 유통속도가 안정적이라면, 물가 상승은 곧 통화량 증가율에 의해 결정됩니다.",
+    "e": "정답은 ①입니다. 화폐수량설은 장기적으로 화폐유통속도와 실질 GDP 성장률이 결정되어 있을 때, 물가 수준 및 인플레이션율을 결정하는 핵심 요인은 통화량(화폐공급)임을 밝혀줍니다."
+  },
+  {
+    "type": "개념확인",
+    "q": "인플레이션 발생 시 기업이나 자영업자가 제품 가격표, 카탈로그, 포장지 등을 교체할 때 나타나는 비용을 부르는 명칭은? [교재 p.239, 워크북 p.136]",
+    "o": [
+      "구두창 비용 (shoe leather cost)",
+      "메뉴 비용 (menu cost)",
+      "피구 효과 (Pigouvian effect)",
+      "기회비용 (opportunity cost)"
+    ],
+    "a": 1,
+    "h": "음식점이 물가 인상에 맞춰 메뉴판을 새로 인쇄하고 변경할 때 드는 비효율적 비용입니다.",
+    "e": "정답은 ②입니다. 인플레이션으로 인해 자주 가격을 조정할 때 발생하는 가격표 교체, 카탈로그 인쇄, 단골 고객과의 마찰 등 직간접 비용을 '메뉴 비용(menu cost)'이라고 합니다."
+  },
+  {
+    "type": "개념확인",
+    "q": "인플레이션이 발생할 때 현금 보유의 실질 가치가 하락함에 따라, 사람들이 현금을 줄이고 금융기관을 자주 방문하면서 발생하는 거래비용은? [교재 p.239-240, 워크북 p.136]",
+    "o": [
+      "메뉴 비용",
+      "구두창 비용 (shoe leather cost)",
+      "포트폴리오 비용",
+      "보충 비용"
+    ],
+    "a": 1,
+    "h": "은행에 자주 오가며 현화-예치 전환을 하느라 신발 구두창이 닳는다는 비유에서 유래한 비용입니다.",
+    "e": "정답은 ②입니다. 인플레이션 시 현금을 최소화하고 이자 자산으로 자주 전환·인출하느라 겪는 시간적·물리적 거래비용을 '구두창 비용(shoe leather cost)'이라고 합니다."
+  },
+  {
+    "type": "내용이해",
+    "q": "인플레이션이 높을 때 '상대가격 변동성'이 증대되어 사회적 비효율을 초래하는 메커니즘으로 옳은 것은? [교재 p.240, 12강]",
+    "o": [
+      "모든 재화의 가격이 동일한 비율로 동시에 상승하여 자원배분이 완벽해진다.",
+      "재화마다 가격 조정 시기와 폭이 달라 상대가격 신호가 왜곡되고, 그 결과 비효율적인 자원 배분이 유발된다.",
+      "모든 소비자가 현금 결제만을 고집하게 된다.",
+      "정부의 세수 수입이 완전히 0이 된다."
+    ],
+    "a": 1,
+    "h": "가격 조정 속도가 재화마다 달라 가격이 신호 역할을 못 하고, 소비자가 엉뚱하게 불필요한 제품을 사게 됩니다.",
+    "e": "정답은 ②입니다. 인플레이션 시 모든 상품 가격이 일제히 같은 비율로 오르지 않아 상대가격이 들쑥날쑥해지며, 시장의 가격 신호가 왜곡되어 효율적인 자원 배분을 저해합니다."
+  },
+  {
+    "type": "개념확인",
+    "q": "각국 중앙은행이 통화정책을 통해 가장 최우선적으로 달성하고자 하는 거시경제적 핵심 목표는? [교재 p.240, 12강]",
+    "o": [
+      "물가 안정 (인플레이션의 사회적 비용 최소화)",
+      "무역 수지 적자 극대화",
+      "정부의 채권 발행액 0 축소",
+      "주식 시장 주가 강제 고정"
+    ],
+    "a": 0,
+    "h": "한국은행을 포함한 중앙은행들의 가장 중요한 설립 및 정책 목표는 물가 안정입니다.",
+    "e": "정답은 ①입니다. 중앙은행은 적절한 통화정책을 통해 '물가 안정'을 도모함으로써, 인플레이션이 초래하는 사회적 비용을 최소화하고 경제가 효율적으로 작동하도록 지지하는 것을 핵심 목표로 삼습니다."
+        }
+    ];
+</script>
+
+<!-- ④ 프로그램 본체: 수정하지 마세요. -->
+<script>
+    var questions = [];
+    var curIdx = 0;
+    var wrongCount = 0;
+
+    document.title = '경제학의 이해 퀴즈 [제' + LECTURE.no + '강]';
+    document.getElementById('lecture-title').textContent = '제' + LECTURE.no + '강: ' + LECTURE.title;
+
+    /* ---------- 데이터 검사 ---------- */
+    function validateQuizData(data) {
+        var errors = [];
+        var warnings = [];
+        var valid = [];
+
+        if (!Array.isArray(data) || data.length === 0) {
+            errors.push({ tag: '전체', text: 'quizData가 비어 있거나 배열([ ])이 아닙니다.' });
+            return { errors: errors, warnings: warnings, valid: valid };
+        }
+
+        data.forEach(function (item, i) {
+            var tag = 'Q' + (i + 1);
+            var problems = [];
+
+            if (!item || typeof item !== 'object') {
+                problems.push('문제가 { } 형식이 아닙니다.');
+            } else {
+                if (typeof item.q !== 'string' || !item.q.trim()) {
+                    problems.push('q(질문)가 없거나 비어 있습니다.');
+                }
+
+                var oOk = Array.isArray(item.o);
+                if (!oOk) {
+                    problems.push('o(보기)가 배열([ ])이 아닙니다.');
+                } else {
+                    if (item.o.length < 2) {
+                        problems.push('보기가 ' + item.o.length + '개뿐입니다. 2개 이상 필요합니다.');
+                    }
+                    var bad = item.o.some(function (x) { return typeof x !== 'string' || !x.trim(); });
+                    if (bad) {
+                        problems.push('보기 중에 비어 있거나 글자가 아닌 항목이 있습니다.');
+                    } else {
+                        var uniq = {};
+                        item.o.forEach(function (x) { uniq[x.trim()] = true; });
+                        if (Object.keys(uniq).length !== item.o.length) {
+                            problems.push('똑같은 보기가 2개 이상 있습니다.');
+                        }
+                    }
+                }
+
+                if (typeof item.a === 'string') {
+                    problems.push('a(정답 번호)가 따옴표로 감싸져 있습니다("' + item.a + '"). 따옴표 없는 숫자로 바꾸세요.');
+                } else if (!Number.isInteger(item.a)) {
+                    problems.push('a(정답 번호)가 없거나 숫자가 아닙니다.');
+                } else if (oOk && (item.a < 0 || item.a >= item.o.length)) {
+                    if (item.a === item.o.length) {
+                        problems.push('a가 ' + item.a + '입니다. 번호는 0부터 세므로 보기가 ' + item.o.length + '개면 0~' + (item.o.length - 1) + ' 중 하나여야 합니다. 1부터 센 것 같아요(' + item.a + ' → ' + (item.a - 1) + ').');
+                    } else {
+                        problems.push('a가 ' + item.a + '로 보기 범위(0~' + (item.o.length - 1) + ')를 벗어났습니다.');
+                    }
+                }
+
+                if (typeof item.h !== 'string' || !item.h.trim()) {
+                    problems.push('h(힌트)가 없거나 비어 있습니다.');
+                }
+                if (typeof item.e !== 'string' || !item.e.trim()) {
+                    problems.push('e(해설)가 없거나 비어 있습니다.');
+                }
+            }
+
+            if (problems.length) {
+                problems.forEach(function (t) { errors.push({ tag: tag, text: t }); });
+            } else {
+                valid.push(item);
+            }
+        });
+
+        
+
+        return { errors: errors, warnings: warnings, valid: valid };
+    }
+
+    /* ---------- 검사 결과 화면 ---------- */
+    function showProblemScreen(opts) {
+        document.getElementById('quiz-screen').style.display = 'none';
+        document.getElementById('problem-screen').style.display = 'block';
+        document.getElementById('problem-title').textContent = opts.title;
+        document.getElementById('problem-summary').textContent = opts.summary;
+
+        var list = document.getElementById('problem-list');
+        list.innerHTML = '';
+        opts.items.forEach(function (it) {
+            var li = document.createElement('li');
+            if (it.warn) li.className = 'warn';
+            var tag = document.createElement('span');
+            tag.className = 'tag';
+            tag.textContent = it.tag;
+            var txt = document.createElement('span');
+            txt.textContent = it.text;
+            li.appendChild(tag);
+            li.appendChild(txt);
+            list.appendChild(li);
+        });
+
+        var tips = document.getElementById('problem-tips');
+        tips.innerHTML = '';
+        if (opts.tips && opts.tips.length) {
+            tips.appendChild(document.createTextNode('자주 생기는 원인'));
+            var ul = document.createElement('ul');
+            opts.tips.forEach(function (t) {
+                var li = document.createElement('li');
+                li.textContent = t;
+                ul.appendChild(li);
+            });
+            tips.appendChild(ul);
+            tips.style.display = 'block';
+        } else {
+            tips.style.display = 'none';
+        }
+
+        var btn = document.getElementById('partial-btn');
+        if (opts.buttonText) {
+            btn.textContent = opts.buttonText;
+            btn.style.display = 'block';
+            btn.onclick = opts.onButton;
+        } else {
+            btn.style.display = 'none';
+        }
+    }
+
+    function startQuiz(list) {
+        questions = list;
+        curIdx = 0;
+        document.getElementById('problem-screen').style.display = 'none';
+        document.getElementById('quiz-screen').style.display = 'block';
+        loadQuestion();
+    }
+
+    function init() {
+        // 데이터 문법 오류: ③ 블록이 아예 실행되지 못한 경우
+        if (typeof quizData === 'undefined') {
+            var items = window.__dataErrors.map(function (er) {
+                return { tag: er.line ? ('약 ' + er.line + '줄') : '오류', text: er.msg };
+            });
+            if (!items.length) items.push({ tag: '오류', text: 'quizData를 찾을 수 없습니다. const quizData = [ ... ]; 형태가 맞는지 확인하세요.' });
+            showProblemScreen({
+                title: '⚠️ 퀴즈 데이터를 읽지 못했어요',
+                summary: '데이터 부분에 문법 오류가 있어서 프로그램이 멈췄습니다. 아래 줄 근처를 확인하세요.',
+                items: items,
+                tips: [
+                    '문장 안에 큰따옴표(")가 들어 있음 → 작은따옴표(\')로 바꾸기',
+                    '문제와 문제 사이 쉼표(,) 빠짐, 또는 맨 끝의 ]; 가 지워짐',
+                    '문장 한가운데에서 줄이 바뀜 (한 문장은 한 줄로)',
+                    '붙여넣은 글에 // 가 포함되어 뒷부분이 주석 처리됨'
+                ]
+            });
+            return;
+        }
+
+        var result = validateQuizData(quizData);
+
+        if (result.errors.length === 0 && result.warnings.length === 0) {
+            startQuiz(result.valid);
+            return;
+        }
+
+        var items = result.errors.map(function (er) { return { tag: er.tag, text: er.text }; })
+            .concat(result.warnings.map(function (w) { return { tag: w.tag, text: w.text, warn: true }; }));
+
+        var badCount = (Array.isArray(quizData) ? quizData.length : 0) - result.valid.length;
+        var hasErrors = result.errors.length > 0;
+
+        showProblemScreen({
+            title: hasErrors ? '⚠️ 고칠 곳이 ' + result.errors.length + '군데 있어요' : '확인해 볼 곳이 있어요',
+            summary: !hasErrors
+                ? '오류는 아니지만 한 번 확인해 보세요.'
+                : (badCount > 0
+                    ? '전체 ' + quizData.length + '문제 중 ' + badCount + '문제에 문제가 있습니다. 데이터를 고치고 새로고침하세요.'
+                    : '퀴즈 데이터를 확인하고 새로고침하세요.'),
+            items: items,
+            tips: hasErrors ? [
+                '정답 번호 a는 따옴표 없는 숫자이고, 첫 번째 보기가 0입니다',
+                '문제마다 type, q, o, a, h, e 가 모두 있어야 합니다'
+            ] : null,
+            buttonText: result.valid.length > 0
+                ? (hasErrors ? '오류 없는 ' + result.valid.length + '문제만 먼저 풀기' : '그대로 시작하기')
+                : null,
+            onButton: function () { startQuiz(result.valid); }
+        });
+    }
+
+    /* ---------- 퀴즈 진행 ---------- */
+    function loadQuestion() {
+        wrongCount = 0;
+        var q = questions[curIdx];
+
+        document.getElementById('progress-text').textContent = (curIdx + 1) + ' / ' + questions.length;
+        document.getElementById('question-type').textContent = q.type || '일반문제';
+        document.getElementById('question-text').textContent = 'Q' + (curIdx + 1) + '. ' + q.q;
+
+        var container = document.getElementById('options-container');
+        container.innerHTML = '';
+        q.o.forEach(function (opt, idx) {
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'option-btn';
+            btn.textContent = opt;
+            btn.onclick = function () { checkAnswer(idx, btn); };
+            container.appendChild(btn);
+        });
+
+        document.getElementById('hint-box').style.display = 'none';
+        document.getElementById('exp-box').style.display = 'none';
+        document.getElementById('next-btn').style.display = 'none';
+    }
+
+    function checkAnswer(idx, btn) {
+        var q = questions[curIdx];
+        var allBtns = document.querySelectorAll('.option-btn');
+
+        if (idx === q.a) {
+            btn.classList.add('correct');
+            allBtns.forEach(function (b) { b.style.pointerEvents = 'none'; });
+            showExplanation();
+        } else {
+            wrongCount++;
+            btn.classList.add('wrong');
+            btn.style.pointerEvents = 'none';
+
+            if (wrongCount === 1) {
+                document.getElementById('hint-text').textContent = q.h;
+                document.getElementById('hint-box').style.display = 'block';
+            } else {
+                allBtns[q.a].classList.add('correct');
+                allBtns.forEach(function (b) { b.style.pointerEvents = 'none'; });
+                showExplanation();
+            }
+        }
+    }
+
+    function showExplanation() {
+        var q = questions[curIdx];
+        document.getElementById('exp-text').textContent = q.e;
+        document.getElementById('exp-box').style.display = 'block';
+        document.getElementById('next-btn').style.display = 'block';
+    }
+
+    function nextQuestion() {
+        curIdx++;
+        if (curIdx < questions.length) {
+            loadQuestion();
+        } else {
+            document.getElementById('quiz-screen').style.display = 'none';
+            document.getElementById('result-screen').style.display = 'block';
+            document.getElementById('result-msg').textContent = '모든 학습을 완료하셨습니다. 진짜 수고 많이 하셨습니다, 학우님! A+ 당근 🥕';
+        }
+    }
+
+    init();
+</script>
+</body>
+</html>

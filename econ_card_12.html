@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>경제학의 이해 플래시카드</title>
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" rel="stylesheet">
+<style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    /* index.html의 플래시카드 색(#6f42c1)에 맞춘 보라 계열 */
+    body {
+        font-family: 'Pretendard', sans-serif;
+        background: linear-gradient(135deg, #7c3aed 0%, #4c1d95 100%);
+        background-attachment: fixed;
+        min-height: 100vh;
+        min-height: 100dvh;
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        -webkit-tap-highlight-color: transparent;
+    }
+    .container { width: 100%; max-width: 850px; margin: auto; flex: 1; display: flex; flex-direction: column; justify-content: center; }
+
+    .header { text-align: center; color: white; margin-bottom: 20px; }
+    .header h1 { font-size: 2rem; font-weight: 800; margin-bottom: 6px; }
+    .header .sub { font-size: 1.05rem; font-weight: 600; opacity: 0.92; margin-bottom: 10px; word-break: keep-all; }
+    .header .count { font-size: 1.1rem; font-weight: 700; }
+    .progress { max-width: 340px; height: 6px; margin: 12px auto 0; background: rgba(255,255,255,0.25); border-radius: 3px; overflow: hidden; }
+    #bar { height: 100%; width: 0; background: white; border-radius: 3px; transition: width 0.3s; }
+
+    /* 카드 */
+    .stage { perspective: 1400px; margin: 12px 0; }
+    .card {
+        position: relative;
+        width: 100%;
+        height: min(460px, 60vh);
+        height: min(460px, 60dvh);
+        min-height: 320px;
+        cursor: pointer;
+        transition: transform 0.6s;
+        transform-style: preserve-3d;
+        border-radius: 20px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+    }
+    .card.flipped { transform: rotateY(180deg); }
+    .card:focus-visible { outline: 3px solid #fde68a; outline-offset: 4px; }
+
+    .side {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        padding: 20px 26px 18px;
+        border-radius: 20px;
+        overflow-y: auto;
+        backface-visibility: hidden;
+        -webkit-backface-visibility: hidden;
+        word-break: keep-all;
+        white-space: pre-line;
+    }
+    .front { background: white; color: #1e293b; }
+    .back { background: #f5f3ff; color: #4c1d95; transform: rotateY(180deg); }
+
+    .meta { display: flex; align-items: center; justify-content: space-between; min-height: 28px; white-space: normal; }
+    .chip { display: inline-block; padding: 3px 12px; border-radius: 20px; font-size: 0.85rem; font-weight: 800; }
+    .chip-q { background: #f1f5f9; color: #475569; }
+    .chip-a { background: #ddd6fe; color: #4c1d95; }
+    .stars { font-size: 0.95rem; font-weight: 800; color: #5b21b6; background: #ede9fe; padding: 3px 10px; border-radius: 20px; display: none; }
+
+    /* 내용이 길어도 위쪽이 잘리지 않도록 margin:auto로 가운데 맞춤 */
+    .body { margin: auto; padding: 14px 0; text-align: center; font-size: 1.4rem; font-weight: 700; line-height: 1.55; }
+    .back .body { font-size: 1.55rem; font-weight: 800; }
+    .src { min-height: 1.2em; text-align: center; font-size: 0.85rem; color: #64748b; white-space: normal; }
+
+    .tip { text-align: center; color: rgba(255,255,255,0.85); font-size: 0.9rem; margin: 4px 0 14px; word-break: keep-all; }
+
+    .controls { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 12px; }
+    .btn { padding: 18px 10px; border: none; border-radius: 12px; background: white; color: #5b21b6; font-family: inherit; font-size: 1.05rem; font-weight: 800; cursor: pointer; transition: 0.2s; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+    .btn:hover { background: #f1f5f9; transform: translateY(-2px); }
+    .btn:focus-visible { outline: 3px solid #fde68a; outline-offset: 2px; }
+
+    /* 데이터 검사 결과 화면 */
+    .problem-card { display: none; background: white; border-radius: 15px; padding: 28px; border-left: 6px solid #dc3545; box-shadow: 0 10px 30px rgba(0,0,0,0.25); color: #1e293b; }
+    .problem-card h2 { margin: 0 0 8px; font-size: 1.3rem; }
+    .problem-card .summary { margin: 0 0 16px; color: #55657d; line-height: 1.6; word-break: keep-all; }
+    .problem-list { list-style: none; margin: 0 0 8px; padding: 0; }
+    .problem-list li { display: flex; gap: 10px; padding: 10px 0; border-top: 1px solid #e0e7f1; line-height: 1.5; word-break: keep-all; }
+    .problem-list .tag { flex: none; min-width: 3.2rem; font-weight: 800; color: #dc3545; }
+    .problem-card .tips { margin: 12px 0 0; padding: 14px; background: #f3f6fa; border-radius: 10px; font-size: 0.92rem; line-height: 1.6; color: #2f3640; word-break: keep-all; }
+    .problem-card .tips ul { margin: 6px 0 0; padding-left: 20px; }
+    #partial-btn { width: 100%; padding: 16px; margin-top: 16px; border: none; border-radius: 10px; background: #6f42c1; color: white; font-weight: bold; font-size: 1.05rem; cursor: pointer; font-family: inherit; }
+    #partial-btn:focus-visible { outline: 3px solid #1e293b; outline-offset: 2px; }
+
+    @media (max-width: 600px) {
+        body { padding: 14px; }
+        .header h1 { font-size: 1.6rem; }
+        .side { padding: 16px 18px 14px; }
+        .body { font-size: 1.2rem; }
+        .back .body { font-size: 1.3rem; }
+        .controls { grid-template-columns: 1fr 1fr; }
+        .controls .btn-list { grid-column: 1 / -1; }
+        .btn { padding: 16px 10px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .card, #bar, .btn { transition: none; }
+    }
+</style>
+</head>
+<body>
+<div class="container">
+    <div id="problem-screen" class="problem-card" role="alert">
+        <h2 id="problem-title"></h2>
+        <p id="problem-summary" class="summary"></p>
+        <ul id="problem-list" class="problem-list"></ul>
+        <div id="problem-tips" class="tips"></div>
+        <button id="partial-btn" type="button"></button>
+    </div>
+
+    <div id="card-screen">
+        <div class="header">
+            <h1 id="page-title">플래시카드</h1>
+            <p class="sub" id="page-sub"></p>
+            <p class="count"><span id="current">1</span> / <span id="total">0</span></p>
+            <div class="progress"><div id="bar"></div></div>
+        </div>
+
+        <div class="stage">
+            <div class="card" id="flashcard" role="button" tabindex="0" aria-label="카드 뒤집기">
+                <div class="side front">
+                    <div class="meta"><span class="chip chip-q">질문</span><span class="stars" id="stars"></span></div>
+                    <div class="body" id="question"></div>
+                    <div class="src" id="source"></div>
+                </div>
+                <div class="side back">
+                    <div class="meta"><span class="chip chip-a">정답</span></div>
+                    <div class="body" id="answer"></div>
+                    <div class="src"></div>
+                </div>
+            </div>
+        </div>
+
+        <p class="tip">카드를 누르면 정답이 보여요. 화살표 키나 좌우로 밀어서 넘길 수 있어요.</p>
+
+        <div class="controls">
+            <button class="btn" type="button" onclick="prevCard()">이전</button>
+            <button class="btn" type="button" onclick="nextCard()">다음</button>
+            <button class="btn btn-list" type="button" onclick="location.href='index.html'">목록으로 돌아가기</button>
+        </div>
+    </div>
+</div>
+
+<!-- ① 오류 수집용: 반드시 맨 위(②, ③보다 앞)에 두세요. 수정하지 마세요. -->
+<script>
+    window.__dataErrors = [];
+    window.addEventListener('error', function (e) {
+        window.__dataErrors.push({ msg: e.message, line: e.lineno });
+    });
+</script>
+
+<!-- ② 강의 설정: 새 강의를 만들 때 번호와 제목만 고치세요. -->
+<script>
+    const LECTURE = { no: 12, title: "화폐와 신용" };
+</script>
+
+<!-- ③ 카드 데이터: 노트북LM이 만든 const cards = [...]; 를 통째로 덮어쓰세요.
+     아래 2장은 작동 확인용 예시입니다. 덮어쓸 때 이 예시도 같이 지우세요.
+     카드마다 q(질문)와 a(정답)가 모두 있어야 합니다. -->
+<script>
+    const cards = [
+        {"q": "★★★ 금융자산(financial asset)의 정의 및 대부자와 차입자의 성격은? [교재 p.226, 워크북 p.134]",
+    "a": "차입자(발행자)에게는 부채가 되고, 대부자(투자자)에게는 미래 소득 및 청구권을 나타내는 자산이 되는 금융 계약"
+  },
+  {
+    "q": "★★★ 화폐의 3가지 핵심 기능은 무엇인가? [교재 p.227-228, 워크북 p.135]",
+    "a": "교환의 매개수단, 가치저장수단, 계산 단위"
+  },
+  {
+    "q": "★★★ 법정화폐(fiat money)의 정의 및 특성은? [교재 p.228-229, 워크북 p.135]",
+    "a": "금/은 등 자체 상품 가치는 없으나 정부의 법률 및 공식적 권위에 의해 가치가 보장되고 통용되는 화폐"
+  },
+  {
+    "q": "★★★ 유동성(liquidity)의 경제학적 정의와 화폐의 위치는? [교재 p.227, 워크북 p.135]",
+    "a": "자산이 재화나 서비스를 구입하는 데 즉시 직접 사용될 수 있는 편리함의 정도로, 화폐는 유동성이 가장 높은 자산임"
+  },
+  {
+    "q": "★★★ 본원통화(monetary base)의 구성 수식은? [교재 p.229, 워크북 p.135]",
+    "a": "본원통화 = 민간 보유 현금통화 + 은행의 지불준비금(시재금 + 중앙은행예치금)"
+  },
+  {
+    "q": "★★★ M1(협의의 통화)과 M2(광의의 통화)의 구성 요소는? [교재 p.229-230, 워크북 p.135]",
+    "a": "M1 = 현금통화 + 결제성예금 / M2 = M1 + 2년 미만 준결제성예금 금융상품"
+  },
+  {
+    "q": "★★★ 화폐보유의 기회비용은 무엇이며, 이자율과 화폐수요의 관계는? [교재 p.231, 워크북 p.135]",
+    "a": "기회비용은 포기해야 하는 이자수입이며, 이자율이 상승하면 화폐수요량이 줄어들어 화폐수요곡선은 우하향함"
+  },
+  {
+    "q": "★★★ 케인스가 제시한 화폐수요의 3대 동기는? [교재 p.231, 워크북 p.135]",
+    "a": "거래적 동기, 예비적 동기, 투기적 동기"
+  },
+  {
+    "q": "★★★ 화폐시장에서 균형이자율이 결정되는 기전은? [교재 p.233, 워크북 p.135-136]",
+    "a": "중앙은행이 공급하는 화폐공급곡선(수직선)과 우하향하는 화폐수요곡선이 교차하는 지점에서 결정됨"
+  },
+  {
+    "q": "★★★ 지불준비금(reserves)과 법정지불준비율(z)의 정의는? [교재 p.234-235, 워크북 p.135-136]",
+    "a": "예금자의 인출 요구에 응하기 위해 은행이 보유하는 본원통화이며, 법정지불준비율은 법으로 정한 최소 보유 비율"
+  },
+  {
+    "q": "★★★ 민간의 현금 유출이 없을 때 신용창조에 의한 통화승수(m) 공식은? [교재 p.236, 워크북 p.136]",
+    "a": "m = 1 / z (법정지불준비율의 역수)"
+  },
+  {
+    "q": "★★★ 화폐수량방정식(Quantity Equation of Money)의 수식과 기호 의미는? [교재 p.237, 워크북 p.136]",
+    "a": "M × V ≡ P × Y (M: 통화량, V: 화폐유통속도, P: 물가수준, Y: 실질 GDP)"
+  },
+  {
+    "q": "★★★ 화폐수량설에서 인플레이션율(물가상승률)을 구하는 수식은? [교재 p.238, 워크북 p.146]",
+    "a": "인플레이션율 = 화폐공급증가율 - 실질경제성장률 (단, 화폐유통속도 V가 일정할 때)"
+  },
+  {
+    "q": "★★★ 인플레이션의 대표적 3대 사회적 비용은? [교재 p.239-240, 워크북 p.136]",
+    "a": "메뉴비용, 구두창비용, 상대가격 변동성 증대(자원배분 왜곡)"
+  },
+  {
+    "q": "★★★ 세뇨리지(seigniorage)와 인플레이션 조세(inflation tax)의 관계는? [교재 p.240, 워크북 p.136]",
+    "a": "정부가 화폐를 발행해 재정을 충당하는 이득(세뇨리지)은 통화량 증가로 물가를 올려 현금 보유자의 구매력을 낮추므로 인플레이션 조세 역할을 함"
+  },
+  {
+    "q": "★★☆ 물물교환 경제의 '필요의 이중일치(double coincidence of wants)' 문제와 화폐의 해결 방식은? [교재 p.227, 12강]",
+    "a": "두 거래 당사자의 욕구가 완벽히 일치해야 교환이 성사되는 불편함을 화폐가 보편적 매개체로서 해소함"
+  },
+  {
+    "q": "★★☆ 가치저장 기능이 화폐만의 독점적 기능이 아닌 이유는? [교재 p.228, 12강]",
+    "a": "주식, 채권, 부동산, 귀금속 등 다른 자산들도 미래로 구매력을 이전하는 가치저장 기능을 수행하기 때문"
+  },
+  {
+    "q": "★★☆ 한국은행법 제47조 및 제48조에 규정된 한국은행권의 법률적 지위는? [교재 p.229, 12강]",
+    "a": "한국은행이 독점 발행권을 가지며, 대한민국 내 모든 거래에서 무제한 통용되는 법화(法貨)임"
+  },
+  {
+    "q": "★★☆ M1에 포함되는 결제성예금(요구불예금 등)의 특성은? [교재 p.229, 워크북 p.135]",
+    "a": "수시로 입출금이 자유롭고 수표 발행이 가능하여 현금에 준하는 높은 유동성을 가짐"
+  },
+  {
+    "q": "★★☆ 포트폴리오 투자 관점에서 화폐를 자산으로 보유하는 이유는? [교재 p.230, 12강]",
+    "a": "수익률은 거의 없지만 유동성이 완벽하고 위험이 없어 자산 분산 투자의 위험 회피 수단이 됨"
+  },
+  {
+    "q": "★★☆ 이자율 변동 외에 화폐수요곡선 자체를 우측(증가)으로 이동시키는 2가지 요인은? [교재 p.232, 12강]",
+    "a": "물가(P) 상승 및 국민소득(Y) 증가 (거래액 증가로 화폐수요 증가)"
+  },
+  {
+    "q": "★★☆ 화폐시장에서 시장이자율이 균형보다 높을 때(r > r*) 나타나는 조정 과정은? [교재 p.233, 워크북 p.143]",
+    "a": "초과화폐공급이 발생하여 자금을 대부하려는 채권 수요가 늘어나 이자율이 균형 수준으로 하락함"
+  },
+  {
+    "q": "★★☆ 중앙은행의 통화공급 증대가 화폐시장 균형에 미치는 영향은? [교재 p.233, 워크북 p.143]",
+    "a": "화폐공급곡선이 우측 이동하여 초과화폐공급이 발생하고 균형이자율이 하락함"
+  },
+  {
+    "q": "★★☆ 은행의 신용창조(credit creation) 과정의 작동 원리는? [교재 p.235, 워크북 p.136]",
+    "a": "예금 중 지불준비금을 제외한 잔액을 대출하고, 그 대출금이 다시 예금으로 들어오는 연쇄 과정을 통해 예금통화가 창출됨"
+  },
+  {
+    "q": "★★☆ 신용창조로 예금통화가 대폭 늘어나도 경제 전체의 실질 순자산이 늘지 않는 이유는? [교재 p.236, 워크북 p.145]",
+    "a": "대출 시 차입자에게 동액의 부채가 새로 발생하므로 자산과 부채가 상쇄되기 때문"
+  },
+  {
+    "q": "★★☆ 법정지불준비율(z)이 인상될 때 통화승수와 시중 통화량의 변화는? [교재 p.236, 워크북 p.144]",
+    "a": "통화승수가 감소하여 시중 예금 창출 규모와 통화량이 축소됨"
+  },
+  {
+    "q": "★★☆ 화폐 유통속도(velocity of money, V)의 정확한 정의는? [교재 p.237, 12강]",
+    "a": "화폐 한 단위가 일정 기간 동안 명목 GDP 거래를 실현하기 위해 평균적으로 몇 번 회전했는가 나타내는 수치"
+  },
+  {
+    "q": "★★☆ 화폐수량설에서 장기적으로 인플레이션을 유발하는 가장 근본적 원인은? [교재 p.239, 12강]",
+    "a": "실질 경제성장률을 초과하는 중앙은행의 과도한 통화량(화폐공급) 증가"
+  },
+  {
+    "q": "★★☆ 인플레이션 비용 중 '메뉴비용(menu cost)'의 구체적 사례는? [교재 p.239, 워크북 p.136]",
+    "a": "물가 상승에 따라 가격표, 카탈로그, 포장지, 음식점 메뉴판 등을 자주 인쇄·교체하는 직간접 비용"
+  },
+  {
+    "q": "★★☆ 인플레이션 비용 중 '구두창비용(shoe leather cost)'의 구체적 사례는? [교재 p.239, 워크북 p.136]",
+    "a": "현금 실질가치 하락을 피하려 현금을 줄이고 금융기관을 자주 오가면서 발생하는 거래비용과 시간 손실"
+  },
+  {
+    "q": "★★☆ 인플레이션 시 '상대가격 변동성'이 증대되어 발생하는 사회적 비효율은? [교재 p.240, 12강]",
+    "a": "재화마다 가격 조정 시기와 비율이 달라 상대가격 신호가 왜곡되어 시장 자원 배분이 저해됨"
+  },
+  {
+    "q": "★★☆ 중앙은행 통화정책의 최우선 거시경제적 목표는? [교재 p.240, 12강]",
+    "a": "물가 안정 (인플레이션의 사회적 비용 최소화)"
+  },
+  {
+    "q": "★★☆ 중앙은행이 시중 국채를 매입하는 공개시장운영을 실시할 때 통화량과 이자율 변화는? [교재 p.233, 12강]",
+    "a": "시중에 본원통화가 공급되어 통화량이 늘어나고 이자율이 하락함"
+  },
+  {
+    "q": "★★☆ 대부자(savers)와 차입자(borrowers)의 소득과 지출 관계는? [교재 p.226, 12강]",
+    "a": "대부자는 소득 > 지출 (저축 발생), 차입자는 지출 > 소득 (차입 발생)"
+  },
+  {
+    "q": "★★☆ 신용카드와 데빗카드가 화폐수요에 미치는 영향은? [교재 p.231, 12강]",
+    "a": "현금 없이도 거래가 가능해지므로 일상적 거래 목적의 화폐수요를 줄임"
+  },
+  {
+    "q": "★☆☆ 자산(asset)과 부채(liability)의 기본적인 경제학적 구별은? [교재 p.226]",
+    "a": "자산은 미래 경제적 이득을 줄 권리, 부채는 미래에 자원을 지급해야 하는 의무"
+  },
+  {
+    "q": "★☆☆ 상품화폐(commodity money)의 대표적 예시 2가지는? [교재 p.228]",
+    "a": "금화, 은화, 담배, 소금 등 그 자체로 상품 가치를 지닌 화폐"
+  },
+  {
+    "q": "★☆☆ 중앙은행의 대차대조표에서 본원통화(화폐발행액)는 어디에 계상되는가? [교재 p.229]",
+    "a": "중앙은행의 부채(Liabilities) 항목에 계상됨"
+  },
+  {
+    "q": "★☆☆ 시중은행의 대차대조표에서 고객의 예금은 자산인가 부채인가? [교재 p.234]",
+    "a": "시중은행의 부채 (고객이 요구하면 돌려주어야 하므로)"
+  },
+  {
+    "q": "★☆☆ 시중은행의 대차대조표에서 대출금과 지불준비금은 자산인가 부채인가? [교재 p.234]",
+    "a": "시중은행의 자산"
+  },
+  {
+    "q": "★☆☆ 거래적 화폐수요를 결정하는 가장 결정적인 경제 변수는? [교재 p.231]",
+    "a": "명목 소득(국민소득 Y 및 물가 P)"
+  },
+  {
+    "q": "★☆☆ 명목이자율(i)과 실질이자율(r)의 피셔방정식 수식은? [교재 p.231]",
+    "a": "명목이자율 = 실질이자율 + 기대인플레이션율"
+  },
+  {
+    "q": "★☆☆ 중앙은행이 지정하는 법정지불준비율 이하로 지불준비금이 떨어지면 발생하는 문제는? [교재 p.235]",
+    "a": "지불준비금 부족으로 인한 법적 제재 및 뱅크런(대량 예금 인출) 위험 발생"
+  },
+  {
+    "q": "★☆☆ 중앙은행이 기준금리를 인상할 때 시중 통화량과 총수요에 미치는 영향은? [교재 p.233]",
+    "a": "이자율 상승으로 화폐수요 및 대출 감소, 통화량 축소 및 총수요 둔화"
+  },
+  {
+    "q": "★☆☆ 하이퍼인플레이션(hyperinflation)의 일반적 기준은? [교재 p.238]",
+    "a": "월 물가상승률이 50%를 초과하는 극단적인 물가 폭등 상태"
+  },
+  {
+    "q": "★☆☆ 화폐수량방정식 M × V ≡ P × Y 에서 P × Y 가 뜻하는 개념은? [교재 p.237]",
+    "a": "명목 국내총생산 (Nominal GDP)"
+  },
+  {
+    "q": "★☆☆ 화폐의 유통속도(V)가 일정하다는 가정이 성립하는 주요 기간은? [교재 p.238]",
+    "a": "거래 제도나 결제 기술이 급변하지 않는 단기~중기 기간"
+  },
+  {
+    "q": "★☆☆ 정부가 세금을 올리거나 국채를 발행하지 않고 재정 적자를 메우는 마지막 수단은? [교재 p.240]",
+    "a": "화폐 발행 (통화 증발)"
+  },
+  {
+    "q": "★☆☆ 초과지불준비금(excess reserves)이란 무엇인가? [교재 p.235]",
+    "a": "법정지불준비금을 초과하여 은행이 자발적으로 추가 보유하는 지불준비금"
+  },
+  {
+    "q": "★☆☆ 예금자보호제도가 은행 시스템과 신용창조에 주는 긍정적 효과는? [교재 p.235]",
+    "a": "뱅크런(대량 예금 인출) 공포를 예방하여 금융 시스템의 안정성과 신용창조 기능을 유지함"}
+    ];
+</script>
+
+<!-- ④ 프로그램 본체: 수정하지 마세요. -->
+<script>
+    var deck = [];
+    var cur = 0;
+    var swapTimer = null;
+
+    document.title = '제' + LECTURE.no + '강 - ' + LECTURE.title;
+    document.getElementById('page-title').textContent = '제' + LECTURE.no + '강 플래시카드';
+    document.getElementById('page-sub').textContent = LECTURE.title;
+
+    var cardEl = document.getElementById('flashcard');
+
+    function reduceMotion() {
+        return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    }
+
+    /* ---------- 데이터 검사 ---------- */
+    function validateCards(data) {
+        var errors = [];
+        var valid = [];
+
+        if (!Array.isArray(data) || data.length === 0) {
+            errors.push({ tag: '전체', text: 'cards가 비어 있거나 배열([ ])이 아닙니다.' });
+            return { errors: errors, valid: valid };
+        }
+
+        data.forEach(function (item, i) {
+            var tag = (i + 1) + '번 카드';
+            var problems = [];
+            if (!item || typeof item !== 'object') {
+                problems.push('카드가 { } 형식이 아닙니다.');
+            } else {
+                if (typeof item.q !== 'string' || !item.q.trim()) problems.push('q(질문)가 없거나 비어 있습니다.');
+                if (typeof item.a !== 'string' || !item.a.trim()) problems.push('a(정답)가 없거나 비어 있습니다.');
+            }
+            if (problems.length) {
+                problems.forEach(function (t) { errors.push({ tag: tag, text: t }); });
+            } else {
+                valid.push(item);
+            }
+        });
+
+        return { errors: errors, valid: valid };
+    }
+
+    function showProblemScreen(opts) {
+        document.getElementById('card-screen').style.display = 'none';
+        document.getElementById('problem-screen').style.display = 'block';
+        document.getElementById('problem-title').textContent = opts.title;
+        document.getElementById('problem-summary').textContent = opts.summary;
+
+        var list = document.getElementById('problem-list');
+        list.innerHTML = '';
+        opts.items.forEach(function (it) {
+            var li = document.createElement('li');
+            var tag = document.createElement('span');
+            tag.className = 'tag';
+            tag.textContent = it.tag;
+            var txt = document.createElement('span');
+            txt.textContent = it.text;
+            li.appendChild(tag);
+            li.appendChild(txt);
+            list.appendChild(li);
+        });
+
+        var tips = document.getElementById('problem-tips');
+        tips.innerHTML = '';
+        if (opts.tips && opts.tips.length) {
+            tips.appendChild(document.createTextNode('자주 생기는 원인'));
+            var ul = document.createElement('ul');
+            opts.tips.forEach(function (t) {
+                var li = document.createElement('li');
+                li.textContent = t;
+                ul.appendChild(li);
+            });
+            tips.appendChild(ul);
+            tips.style.display = 'block';
+        } else {
+            tips.style.display = 'none';
+        }
+
+        var btn = document.getElementById('partial-btn');
+        if (opts.buttonText) {
+            btn.textContent = opts.buttonText;
+            btn.style.display = 'block';
+            btn.onclick = opts.onButton;
+        } else {
+            btn.style.display = 'none';
+        }
+    }
+
+    function startDeck(list) {
+        deck = list;
+        cur = 0;
+        document.getElementById('problem-screen').style.display = 'none';
+        document.getElementById('card-screen').style.display = 'block';
+        render();
+    }
+
+    function init() {
+        // 데이터 문법 오류: ③ 블록이 아예 실행되지 못한 경우
+        if (typeof cards === 'undefined') {
+            var items = window.__dataErrors.map(function (er) {
+                return { tag: er.line ? ('약 ' + er.line + '줄') : '오류', text: er.msg };
+            });
+            if (!items.length) items.push({ tag: '오류', text: 'cards를 찾을 수 없습니다. const cards = [ ... ]; 형태가 맞는지 확인하세요.' });
+            showProblemScreen({
+                title: '⚠️ 카드 데이터를 읽지 못했어요',
+                summary: '데이터 부분에 문법 오류가 있어서 프로그램이 멈췄습니다. 아래 줄 근처를 확인하세요.',
+                items: items,
+                tips: [
+                    '문장 안에 큰따옴표(")가 들어 있음 → 작은따옴표(\')로 바꾸기',
+                    '카드와 카드 사이 쉼표(,) 빠짐, 또는 맨 끝의 ]; 가 지워짐',
+                    '문장 한가운데에서 줄이 바뀜 (한 문장은 한 줄로)',
+                    '붙여넣은 글에 // 가 포함되어 뒷부분이 주석 처리됨'
+                ]
+            });
+            return;
+        }
+
+        var result = validateCards(cards);
+
+        if (result.errors.length === 0) {
+            startDeck(result.valid);
+            return;
+        }
+
+        var total = Array.isArray(cards) ? cards.length : 0;
+        var badCount = total - result.valid.length;
+        showProblemScreen({
+            title: '⚠️ 고칠 곳이 ' + result.errors.length + '군데 있어요',
+            summary: badCount > 0
+                ? '전체 ' + total + '장 중 ' + badCount + '장에 문제가 있습니다. 데이터를 고치고 새로고침하세요.'
+                : '카드 데이터를 확인하고 새로고침하세요.',
+            items: result.errors,
+            tips: ['카드마다 q(질문)와 a(정답)가 모두 있어야 하고, 둘 다 글자(따옴표로 감싼 문장)여야 합니다'],
+            buttonText: result.valid.length > 0 ? '오류 없는 ' + result.valid.length + '장만 먼저 보기' : null,
+            onButton: function () { startDeck(result.valid); }
+        });
+    }
+
+    /* ---------- 카드 표시 ---------- */
+    // 질문 앞의 ★(중요도)와 끝의 [출처]를 따로 떼어 작은 표식으로 보여줍니다.
+    function parseQuestion(raw) {
+        var text = raw.trim();
+        var stars = '';
+        var src = '';
+        var m = text.match(/^([★☆]{1,5})\s*/);
+        if (m) { stars = m[1]; text = text.slice(m[0].length); }
+        var s = text.match(/\s*\[([^\]]{1,40})\]\s*$/);
+        if (s) { src = s[1]; text = text.slice(0, s.index); }
+        if (!text.trim()) { text = raw.trim(); stars = ''; src = ''; }
+        return { stars: stars, src: src, text: text };
+    }
+
+    function render() {
+        var c = deck[cur];
+        var p = parseQuestion(c.q);
+
+        document.getElementById('question').textContent = p.text;
+        document.getElementById('answer').textContent = c.a.trim();
+        document.getElementById('source').textContent = p.src ? '출처: ' + p.src : '';
+
+        var starsEl = document.getElementById('stars');
+        if (p.stars) {
+            var filled = (p.stars.match(/★/g) || []).length;
+            starsEl.textContent = p.stars;
+            starsEl.setAttribute('aria-label', '중요도 ' + p.stars.length + '개 중 ' + filled + '개');
+            starsEl.style.display = 'inline-block';
+        } else {
+            starsEl.style.display = 'none';
+        }
+
+        document.getElementById('current').textContent = cur + 1;
+        document.getElementById('total').textContent = deck.length;
+        document.getElementById('bar').style.width = ((cur + 1) / deck.length * 100) + '%';
+    }
+
+    function flip() { cardEl.classList.toggle('flipped'); }
+
+    function go(delta) {
+        cur = (cur + delta + deck.length) % deck.length;
+        clearTimeout(swapTimer);
+        if (cardEl.classList.contains('flipped') && !reduceMotion()) {
+            // 먼저 카드를 앞면으로 돌리고, 옆면이 되어 안 보일 때 내용을 바꿔서 다음 정답이 미리 비치지 않게 함
+            cardEl.classList.remove('flipped');
+            swapTimer = setTimeout(render, 300);
+        } else {
+            cardEl.classList.remove('flipped');
+            render();
+        }
+    }
+    function nextCard() { go(1); }
+    function prevCard() { go(-1); }
+
+    cardEl.addEventListener('click', flip);
+
+    document.addEventListener('keydown', function (e) {
+        if (document.getElementById('card-screen').style.display === 'none') return;
+        if (e.key === 'ArrowRight') { nextCard(); }
+        else if (e.key === 'ArrowLeft') { prevCard(); }
+        else if ((e.key === ' ' || e.key === 'Enter') && e.target.tagName !== 'BUTTON') { e.preventDefault(); flip(); }
+    });
+
+    // 스마트폰: 좌우로 밀어서 넘기기
+    var touchX = null, touchY = null;
+    cardEl.addEventListener('touchstart', function (e) {
+        touchX = e.touches[0].clientX;
+        touchY = e.touches[0].clientY;
+    }, { passive: true });
+    cardEl.addEventListener('touchend', function (e) {
+        if (touchX === null) return;
+        var dx = e.changedTouches[0].clientX - touchX;
+        var dy = e.changedTouches[0].clientY - touchY;
+        touchX = null;
+        if (Math.abs(dx) > 60 && Math.abs(dy) < 50) {
+            if (dx < 0) nextCard(); else prevCard();
+        }
+    }, { passive: true });
+
+    init();
+</script>
+</body>
+</html>

@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2026 경제학의 이해 학습 - 대전/충청 사회복지학과 2학년의 배움터</title>
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" rel="stylesheet">
+<style>
+    :root {
+        --ink: #14213d;
+        --muted: #55657d;
+        --paper: #f3f6fa;
+        --rule: #d5deea;
+        --grid: #e0e7f1;
+        --supply: #1f5fbf;
+        --demand: #d6336c;
+        --mark: #ffd43b;
+        --c-summary: #0a7a35;
+        --c-card: #6f42c1;
+        --c-quiz: #b45309;
+    }
+    * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+        margin: 0;
+        font-family: 'Pretendard', -apple-system, 'Noto Sans KR', sans-serif;
+        background: var(--paper);
+        color: var(--ink);
+        line-height: 1.5;
+        word-break: keep-all;
+    }
+    .wrap { max-width: 960px; margin: 0 auto; padding: 0 24px; }
+
+    /* 머리말: 그래프 용지 위에 수요·공급 곡선 */
+    .hero { position: relative; padding: 56px 0 36px; }
+    .hero::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background-image:
+            linear-gradient(var(--grid) 1px, transparent 1px),
+            linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+        background-size: 32px 32px;
+        -webkit-mask-image: linear-gradient(to bottom, #000 35%, transparent);
+        mask-image: linear-gradient(to bottom, #000 35%, transparent);
+        pointer-events: none;
+    }
+    .hero-grid {
+        position: relative;
+        display: grid;
+        grid-template-columns: 1.15fr 0.85fr;
+        gap: 32px;
+        align-items: center;
+    }
+    h1 {
+        margin: 0 0 16px;
+        font-size: clamp(2.1rem, 6vw, 3.6rem);
+        font-weight: 800;
+        letter-spacing: -0.03em;
+        line-height: 1.15;
+    }
+    .lead { margin: 0; color: var(--muted); font-size: 1.1rem; max-width: 26em; }
+
+    .chart { width: 100%; max-width: 380px; justify-self: end; height: auto; }
+    .chart text { font-family: inherit; fill: var(--muted); font-size: 12px; }
+    .chart .axis { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; }
+    .chart .guide { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 4 5; fill: none; opacity: 0; animation: pop .4s ease-out 1.2s forwards; }
+    .chart .curve { fill: none; stroke-width: 4.5; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 1.1s ease-out .2s forwards; }
+    .chart .supply { stroke: var(--supply); }
+    .chart .demand { stroke: var(--demand); }
+    .chart .tag-supply { fill: var(--supply); font-weight: 700; font-size: 13px; }
+    .chart .tag-demand { fill: var(--demand); font-weight: 700; font-size: 13px; }
+    .chart .dot { fill: var(--mark); stroke: var(--ink); stroke-width: 2.5; opacity: 0; animation: pop .3s ease-out 1.2s forwards; }
+    .chart .tag-eq { fill: var(--ink); font-weight: 800; font-size: 13px; opacity: 0; animation: pop .3s ease-out 1.3s forwards; }
+    @keyframes draw { to { stroke-dashoffset: 0; } }
+    @keyframes pop { to { opacity: 1; } }
+
+    /* 강의 목록 */
+    .part { margin-top: 40px; }
+    .part-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        padding-bottom: 8px;
+        border-bottom: 2px solid var(--ink);
+    }
+    .part-head h2 { margin: 0; font-size: 1.35rem; font-weight: 800; letter-spacing: -0.01em; }
+    .part-head .range { color: var(--muted); font-size: 0.95rem; }
+    .list { list-style: none; margin: 0; padding: 0; }
+    .lec {
+        display: grid;
+        grid-template-columns: 3rem 1fr auto;
+        gap: 6px 12px;
+        align-items: center;
+        padding: 14px 8px;
+        border-bottom: 1px solid var(--rule);
+    }
+    .lec:hover { background: #fff; }
+    .n { font-variant-numeric: tabular-nums; font-weight: 800; font-size: 1.05rem; color: var(--muted); }
+    .t { margin: 0; font-size: 1.08rem; font-weight: 650; }
+    .acts { display: flex; flex-wrap: wrap; gap: 8px; }
+    .a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 40px;
+        padding: 0 14px;
+        border: 1.5px solid var(--c);
+        border-radius: 8px;
+        color: var(--c);
+        font-size: 0.92rem;
+        font-weight: 700;
+        text-decoration: none;
+        transition: background .15s, color .15s;
+    }
+    .a:hover { background: var(--c); color: #fff; }
+    .a:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+    .a.sum { --c: var(--c-summary); }
+    .a.card { --c: var(--c-card); }
+    .a.quiz { --c: var(--c-quiz); }
+
+    footer { margin-top: 56px; padding-top: 24px; padding-bottom: 56px; border-top: 1px solid var(--rule); color: var(--muted); }
+    footer .motto { margin: 0 0 6px; color: var(--ink); font-size: 1.3rem; font-weight: 800; }
+    footer .credit { margin: 0; font-size: 0.92rem; }
+
+    @media (max-width: 680px) {
+        .wrap { padding: 0 18px; }
+        .hero { padding: 36px 0 24px; }
+        .hero-grid { grid-template-columns: 1fr; gap: 20px; }
+        .chart { justify-self: start; max-width: 300px; }
+        .lec { grid-template-columns: 2.4rem 1fr; padding: 14px 4px; }
+        .acts { grid-column: 2; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .chart .curve { animation: none; stroke-dashoffset: 0; }
+        .chart .guide, .chart .dot, .chart .tag-eq { animation: none; opacity: 1; }
+        .a { transition: none; }
+    }
+</style>
+</head>
+<body>
+
+<header class="hero">
+    <div class="wrap hero-grid">
+        <div>
+            <h1>2026 경제학의 이해 학습</h1>
+            <p class="lead">2학년의 경제학의 이해 학습을 향한 15단계 여정</p>
+        </div>
+        <svg class="chart" viewBox="0 0 380 290" role="img" aria-label="수요곡선과 공급곡선이 만나는 균형점을 나타낸 그래프">
+            <path class="axis" d="M70 24 V250 H360"/>
+            <text x="70" y="14" text-anchor="middle">가격</text>
+            <text x="360" y="272" text-anchor="end">수량</text>
+            <path class="guide" d="M70 142 H217.5 V250"/>
+            <text x="62" y="146" text-anchor="end">균형가격</text>
+            <text x="217.5" y="272" text-anchor="middle">균형 거래량</text>
+            <path class="curve supply" pathLength="1" d="M95 222 L340 62"/>
+            <path class="curve demand" pathLength="1" d="M95 62 L340 222"/>
+            <text class="tag-supply" x="346" y="60">공급</text>
+            <text class="tag-demand" x="346" y="228">수요</text>
+            <circle class="dot" cx="217.5" cy="142" r="7.5"/>
+            <text class="tag-eq" x="217.5" y="118" text-anchor="middle">균형</text>
+        </svg>
+    </div>
+</header>
+
+<main class="wrap" id="parts"></main>
+
+<footer class="wrap">
+    <p class="motto">"장학금을 향하여!"</p>
+    <p class="credit">만든이: 유승욱<br>도우미: 클로드, 쳇지피티, 제미나이, 노트북 L.M., 젠스파크</p>
+</footer>
+
+<script>
+    const lectures = [
+        "경제학의 기본개념", "수요와 공급", "시장균형과 균형의 변화", "시장교환의 장점", "시장교환의 한계",
+        "정부의 역할", "완전경쟁시장과 독점시장", "과점과 독점적 경쟁", "거시경제의 특성과 측정", "장기 경제성장",
+        "실업", "화폐와 신용", "단기 경기변동과 거시경제정책", "국제무역", "환율과 거시경제정책"
+    ];
+
+    // 묶음을 바꾸고 싶으면 이름과 from/to(강 번호)만 고치세요.
+    const parts = [
+        { name: "미시경제", from: 1, to: 8 },
+        { name: "거시경제", from: 9, to: 13 },
+        { name: "국제경제", from: 14, to: 15 }
+    ];
+
+    const root = document.getElementById('parts');
+
+    parts.forEach(part => {
+        const section = document.createElement('section');
+        section.className = 'part';
+        section.innerHTML = `<div class="part-head"><h2>${part.name}</h2><span class="range">${part.from}~${part.to}강</span></div>`;
+
+        const list = document.createElement('ol');
+        list.className = 'list';
+
+        for (let n = part.from; n <= part.to; n++) {
+            const f = String(n).padStart(2, '0');
+            const li = document.createElement('li');
+            li.className = 'lec';
+            li.innerHTML =
+                `<span class="n">${f}</span>` +
+                `<h3 class="t">${lectures[n - 1]}</h3>` +
+                `<div class="acts">` +
+                   
+                    `<a class="a card" href="econ_card_${f}.html">플래시카드</a>` +
+                    `<a class="a quiz" href="econ_quiz_${f}.html">퀴즈 풀기</a>` +
+                `</div>`;
+            list.appendChild(li);
+        }
+
+        section.appendChild(list);
+        root.appendChild(section);
+    });
+</script>
+</body>
+</html>
